@@ -25,8 +25,8 @@ class TopicData: Identifiable, Hashable {
     @Relationship(deleteRule: .cascade, inverse:\MessageData.topic)
     var messages: [MessageData] = []
 
-    @Relationship(deleteRule: .cascade, inverse:\LastMessageData.topic)
-    var lastMessages: [LastMessageData] = []
+    @Relationship(deleteRule: .cascade, inverse:\ReferenceMessageData.topic)
+    var lastMessages: [ReferenceMessageData] = []
 
     init(from topicResponseData: TopicResponseData, stream: StreamData) {
         self.uuid = topicResponseData.uuid
@@ -45,6 +45,8 @@ class TopicData: Identifiable, Hashable {
             notificationMode = .follow
         case .mute:
             notificationMode = .mute
+        case .unmute:
+            notificationMode = .unmute
         }
         self.notificationMode = notificationMode
         self.stream = stream
@@ -55,10 +57,11 @@ enum TopicNotificationMode: String, Codable {
     case mute
     case `default`
     case follow
+    case unmute
 }
 
 extension TopicData {
-    var lastMessage: LastMessageData? {
+    var lastMessage: ReferenceMessageData? {
         lastMessages.sorted { $0.createdAt > $1.createdAt }.first
     }
 }

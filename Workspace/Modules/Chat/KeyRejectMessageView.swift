@@ -12,6 +12,8 @@ struct KeyRejectMessageView: View {
     let payload: MessagePayload.KeyReject
 
     var body: some View {
-        Text("Request rejected")
+        Text("Запрос отклонён")
+            .font(.system(size: 14.0))
+            .foregroundColor(Color.textAdditional30)
     }
 }

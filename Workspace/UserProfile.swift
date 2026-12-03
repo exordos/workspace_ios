@@ -125,19 +125,22 @@ class UserProfile: ObservableObject {
         selectedServerUuid = serverConfigs.first?.uuid
     }
 
-    func clearData() {
-        DispatchQueue.main.async { [weak self] in
-            self?.selectedServerUuid = nil
-            self?.accessToken = nil
-            self?.refreshToken = nil
-        }
-    }
-
     func removeCurrentTokenPair() {
         DispatchQueue.main.async { [weak self] in
             self?.accessToken = nil
             self?.refreshToken = nil
             self?.selectedServer?.projectUuid = nil
+            try? self?.context.delete(model: EncryptedChatKey.self)
+            try? self?.context.delete(model: MessageData.self)
+            try? self?.context.delete(model: StreamData.self)
+            try? self?.context.delete(model: TopicData.self)
+            try? self?.context.delete(model: UserData.self)
+            try? self?.context.delete(model: DraftData.self)
+            try? self?.context.delete(model: FolderData.self)
+            try? self?.context.delete(model: FolderItemData.self)
+            try? self?.context.delete(model: ReferenceMessageData.self)
+            try? self?.context.delete(model: MessageReactionData.self)
+            try? self?.context.delete(model: StreamBindingData.self)
         }
     }
 

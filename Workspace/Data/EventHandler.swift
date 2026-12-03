@@ -7,6 +7,7 @@
 import Foundation
 import Combine
 import SwiftData
+import CryptoKit
 
 final class EventHandler {
 
@@ -236,6 +237,8 @@ final class EventHandler {
                         notificationMode = .follow
                     case .mute:
                         notificationMode = .mute
+                    case .unmute:
+                        notificationMode = .unmute
                     }
                     topic.notificationMode = notificationMode
                 } else {
@@ -256,7 +259,7 @@ final class EventHandler {
 
             for newMessageResponseData in initialData.messages {
                 let messageUuid = newMessageResponseData.uuid
-                let messageFetchDescriptor = FetchDescriptor<LastMessageData>(predicate: #Predicate{ message in
+                let messageFetchDescriptor = FetchDescriptor<ReferenceMessageData>(predicate: #Predicate{ message in
                     message.uuid == messageUuid
                 })
                 let messages = try userProfile.context.fetch(messageFetchDescriptor)
@@ -303,7 +306,7 @@ final class EventHandler {
                     let author = users.first
 
                     if let stream, let topic, let author {
-                        let newMessage = LastMessageData(with: newMessageResponseData, stream: stream, topic: topic, author: author)
+                        let newMessage = ReferenceMessageData(with: newMessageResponseData, stream: stream, topic: topic, author: author)
                         userProfile.context.insert(newMessage)
                     }
                 }
@@ -319,14 +322,15 @@ final class EventHandler {
                 if let streamBinding {
                     streamBinding.role = newStreamBindingResponseData.role
                 } else {
-                    let streamUuid = newStreamBindingResponseData.uuid
+                    let streamUuid = newStreamBindingResponseData.streamUuid
                     let streamFetchDescriptor = FetchDescriptor<StreamData>(predicate: #Predicate{ stream in
                         stream.uuid == streamUuid
                     })
                     let streams = try userProfile.context.fetch(streamFetchDescriptor)
+
                     let stream = streams.first
 
-                    let userUuid = newStreamBindingResponseData.uuid
+                    let userUuid = newStreamBindingResponseData.userUuid
                     let userFetchDescriptor = FetchDescriptor<UserData>(predicate: #Predicate{ user in
                         user.uuid == userUuid
                     })
@@ -348,7 +352,7 @@ final class EventHandler {
                 let messageReactions = try userProfile.context.fetch(messageReactionFetchDescriptor)
                 let messageReaction = messageReactions.first
                 if messageReaction == nil {
-                    let userUuid = newMessageReactionResponseData.uuid
+                    let userUuid = newMessageReactionResponseData.userUuid
                     let userFetchDescriptor = FetchDescriptor<UserData>(predicate: #Predicate{ user in
                         user.uuid == userUuid
                     })
@@ -596,6 +600,8 @@ final class EventHandler {
                 notificationMode = .follow
             case .mute:
                 notificationMode = .mute
+            case .unmute:
+                notificationMode = .unmute
             }
             topic.notificationMode = notificationMode
         }
@@ -698,7 +704,88 @@ final class EventHandler {
 //        self.messagePool = messagesWithAuthor
 //    }
 
+    func addMessagesWithReferences(_ messageResponseDataArray: [MessageResponseData], streamUuid: String, topicUuid: String) {
+        do {
+            let newReferenceMessageIds = referenceMessageIds(for: messageResponseDataArray, streamUuid: streamUuid)
+
+            let referenceMessagesDescriptor = FetchDescriptor<ReferenceMessageData>(predicate: #Predicate{ referenceMessage in
+                referenceMessage.stream?.uuid == streamUuid && referenceMessage.topic?.uuid == topicUuid
+            })
+            let referenceMessages = try userProfile.context.fetch(referenceMessagesDescriptor)
+            let referenceMessageIds = referenceMessages.map { $0.uuid }
+
+            let messagesDescriptor = FetchDescriptor<MessageData>(predicate: #Predicate{ message in
+                message.stream?.uuid == streamUuid && message.topic?.uuid == topicUuid
+            })
+            let messages = try userProfile.context.fetch(messagesDescriptor)
+            let messageIds = messages.map { $0.uuid }
+
+            let referenceMessageIdsToLoad = newReferenceMessageIds.filter {
+                !referenceMessageIds.contains($0) && !messageIds.contains($0)
+            }
+
+            let messageResponseToSave = messageResponseDataArray.filter {  messageResponseData in
+                let message = messages.first { $0.uuid == messageResponseData.uuid && $0.updatedAt == messageResponseData.updatedAt }
+                return message == nil
+            }
+
+            if !referenceMessageIdsToLoad.isEmpty {
+                loadMessagesWithReferences(referenceMessageIds: referenceMessageIds, messageResponseToSave, streamUuid: streamUuid, topicUuid: topicUuid)
+            } else if !messageResponseToSave.isEmpty {
+                addMessages(messageResponseToSave, streamUuid: streamUuid, topicUuid: topicUuid)
+            }
+        } catch {
+            print(error)
+        }
+    }
+
+    func loadMessagesWithReferences(referenceMessageIds: [String],_ messageResponseDataArray: [MessageResponseData], streamUuid: String, topicUuid: String) {
+        do {
+            let streamFetchDescriptor = FetchDescriptor<StreamData>(predicate: #Predicate{ stream in
+                stream.uuid == streamUuid
+            })
+            let streams = try userProfile.context.fetch(streamFetchDescriptor)
+            let stream = streams.first
+
+            let topicFetchDescriptor = FetchDescriptor<TopicData>(predicate: #Predicate{ topic in
+                topic.uuid == topicUuid
+            })
+            let topic = try userProfile.context.fetch(topicFetchDescriptor).first
+
+            let usersFetchDescriptor = FetchDescriptor<UserData>()
+            let users = try userProfile.context.fetch(usersFetchDescriptor)
+
+            apiClient.createPublisher(for: MessagesByIdsRequest(messageIds: referenceMessageIds))
+                .receive(on: DispatchQueue.main)
+                .sink { [weak self] completion in
+                    if case let .failure(error) = completion {
+                        self?.addMessages(messageResponseDataArray, streamUuid: streamUuid, topicUuid: topicUuid)
+                    }
+                } receiveValue: { [weak self] messagesResponse in
+                    guard let self else { return }
+
+                    for newMessageResponseData in messagesResponse {
+                        let author = users.first { $0.uuid == newMessageResponseData.authorUuid }
+                        if let stream, let topic, let author {
+                            let newMessage = ReferenceMessageData(with: newMessageResponseData, stream: stream, topic: topic, author: author)
+                            userProfile.context.insert(newMessage)
+                        }
+                    }
+                    let newReferenceMessageIds = self.referenceMessageIds(for: messagesResponse, streamUuid: streamUuid)
+                    if !newReferenceMessageIds.isEmpty {
+                        self.loadMessagesWithReferences(referenceMessageIds: newReferenceMessageIds, messageResponseDataArray, streamUuid: streamUuid, topicUuid: topicUuid)
+                    } else {
+                        self.addMessages(messageResponseDataArray, streamUuid: streamUuid, topicUuid: topicUuid)
+                    }
+                }
+                .store(in: &cancellables)
+        } catch {
+            addMessages(messageResponseDataArray, streamUuid: streamUuid, topicUuid: topicUuid)
+        }
+    }
+
     func addMessages(_ messageResponseDataArray: [MessageResponseData], streamUuid: String, topicUuid: String) {
+
         let streamUuid = streamUuid
         let streamFetchDescriptor = FetchDescriptor<StreamData>(predicate: #Predicate{ stream in
             stream.uuid == streamUuid
@@ -717,8 +804,50 @@ final class EventHandler {
         }
     }
 
+    func referenceMessageIds(for messageResponseDataArray: [MessageResponseData], streamUuid: String) -> [String] {
+        var referenceMessageIds: [String] = []
+
+        for messageResponseData in messageResponseDataArray {
+            switch messageResponseData.payload {
+            case .markdown(let markdown):
+                let messageParts = MarkdownPayloadParser.parse(markdown.content)
+                messageParts.forEach { messagePart in
+                    if case let .quote(_, uuid, _) = messagePart {
+                        referenceMessageIds.append(uuid)
+                    }
+                }
+            case let .e2ee(e2ee):
+                let payload: MessagePayload.E2ee = .init(kind: .e2ee, content: e2ee.content, keyUuid: e2ee.keyUuid)
+                if let text = decryptedMessage(from: payload, currentStreamUuid: streamUuid) {
+                    let messageParts = MarkdownPayloadParser.parse(text)
+                    messageParts.forEach { messagePart in
+                        if case let .quote(_, uuid, _) = messagePart {
+                            referenceMessageIds.append(uuid)
+                        }
+                    }
+                }
+            case let .keyGrant(keyGrant):
+                referenceMessageIds.append(keyGrant.requestMessageUuid)
+            case let .keyReject(keyReject):
+                referenceMessageIds.append(keyReject.requestMessageUuid)
+            default:
+                break
+            }
+        }
+
+        return referenceMessageIds
+    }
+
     func addMessage(_ messageResponseData: MessageResponseData, streamData: StreamData, topicData: TopicData) {
+        let messageAuthorUuid = messageResponseData.authorUuid
+        let authorFetchDescriptor = FetchDescriptor<UserData>(predicate: #Predicate{ user in
+            user.uuid == messageAuthorUuid
+        })
+        let authors = try? userProfile.context.fetch(authorFetchDescriptor)
+        let author = authors?.first
         let messageData = MessageData(with: messageResponseData, stream: streamData, topic: topicData)
+
+        messageData.author = author
 
         userProfile.context.insert(messageData)
 
@@ -756,114 +885,6 @@ final class EventHandler {
         loadingState = .error
         initialLoadingErrorViewModel = .init(actionToRepeat: loadServerSettings)
     }
-
-//    func loadMessageReactions(for userUuid: String) {
-//        apiClient.createPublisher(for: MessageReactionsRequest(userUuid: userUuid))
-//            .receive(on: DispatchQueue.main)
-//            .sink { [weak self] completion in
-//                if case let .failure(error) = completion {
-//                    self?.initialLoadingFailed()
-//                }
-//            } receiveValue: { [weak self] response in
-//                self?.setInitialMessageReactions(response)
-//                self?.loadUsers()
-//            }
-//            .store(in: &cancellables)
-//    }
-
-//    func loadUsers() {
-//        loadingState = .loading
-//        apiClient.createPublisher(for: UsersRequest())
-//            .receive(on: DispatchQueue.main)
-//            .sink { [weak self] completion in
-//                if case let .failure(error) = completion {
-//                    self?.initialLoadingFailed()
-//                }
-//            } receiveValue: { [weak self] response in
-//                guard let self else { return }
-////                self.setInitialUsers(response)
-//                self.loadFolders(users: response)
-//            }
-//            .store(in: &cancellables)
-//    }
-//
-//    func loadFolders(users: [UserResponseData]) {
-//        apiClient.createPublisher(for: FoldersRequest())
-//            .receive(on: DispatchQueue.main)
-//            .sink { [weak self] completion in
-//                if case let .failure(error) = completion {
-//                    self?.initialLoadingFailed()
-//                }
-//            } receiveValue: { [weak self] response in
-//                let sortedFolders = response.sorted { $0.createdAt < $1.createdAt
-//                }
-////                self?.setInitialFolders(sortedFolders)
-//                self?.loadSubscribedStreams(users: users, folders: sortedFolders)
-//            }
-//            .store(in: &cancellables)
-//    }
-//
-//    func loadSubscribedStreams(users: [UserResponseData], folders: [FolderResponseData]) {
-//        apiClient.createPublisher(for: StreamsRequest())
-//            .receive(on: DispatchQueue.main)
-//            .sink { [weak self] completion in
-//                if case let .failure(error) = completion {
-//                    self?.initialLoadingFailed()
-//                }
-//            } receiveValue: { [weak self] response in
-//                guard let self else { return }
-//                self.loadStreamBindings(for: response)
-//            }
-//            .store(in: &cancellables)
-//    }
-//
-//    func loadStreamBindings(for streams: [StreamResponseData]) {
-//        apiClient.createPublisher(for: StreamBindingsRequest())
-//            .receive(on: DispatchQueue.main)
-//            .sink { [weak self] completion in
-//                if case let .failure(error) = completion {
-//                    self?.initialLoadingFailed()
-//                }
-//            } receiveValue: { [weak self] response in
-//                guard let self else { return }
-//                self.setInitialStreams(streams)
-//                let streamMessageUuids = Set(streams.compactMap { $0.lastMessageUuid })
-//                self.loadAllTopics(with: streamMessageUuids)
-//            }
-//            .store(in: &cancellables)
-//    }
-//
-//    func loadAllTopics(with streamMessageUuids: Set<String>) {
-//        apiClient.createPublisher(for: TopicsRequest())
-//            .receive(on: DispatchQueue.main)
-//            .sink { [weak self] completion in
-//                if case let .failure(error) = completion {
-//                    self?.initialLoadingFailed()
-//                }
-//            } receiveValue: { [weak self] response in
-//                self?.setInitialTopics(response)
-//                let topicMessageUuids = Set(response.compactMap { $0.lastMessageUuid })
-//                let messageUuidsToLoad = topicMessageUuids.union(streamMessageUuids)
-//                self?.loadMessages(with: Array(messageUuidsToLoad))
-//                self?.loadingState = .loaded
-//            }
-//            .store(in: &cancellables)
-//    }
-//
-//    func loadDrafts() {
-//        apiClient.createPublisher(for: DraftsRequest())
-//            .receive(on: DispatchQueue.main)
-//            .sink { [weak self] completion in
-//                if case let .failure(error) = completion {
-//                    self?.initialLoadingFailed()
-//                }
-//            } receiveValue: { [weak self] response in
-//                self?.setInitialDrafts(response)
-//                self?.start()
-//                self?.loadingState = .loaded
-//            }
-//            .store(in: &cancellables)
-//    }
 
     func start() {
         apiClient.createPublisher(for: EpochRequest())
@@ -980,6 +1001,72 @@ final class EventHandler {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         return try decoder.decode(PayloadBox<T>.self, from: data).payload
+    }
+
+    func decryptedMessage(from payload: MessagePayload.E2ee, currentStreamUuid: String) -> String? {
+        guard let currentUser = ownUser, let keyData = userProfile.keyData(keyUuid: payload.keyUuid, userUuid: currentUser.uuid, streamUuid: currentStreamUuid), let data = Data(base64Encoded: payload.content) else { return nil }
+
+        do {
+            let decryptedMessageData = try decryptMessage(groupKey: keyData, envelope: data, streamUuid: currentStreamUuid, keyUuid: payload.keyUuid)
+            return String(data: decryptedMessageData, encoding: .utf8)
+        } catch {
+            return nil
+        }
+    }
+
+    private func validKey(_ key: Data) throws {
+        guard key.count == keyBytes else {
+            throw ChatCryptoError.invalidKey
+        }
+    }
+
+    let keyBytes = 32
+    let tagBytes = 16
+
+    func decryptMessage(
+        groupKey: Data,
+        envelope: Data,
+        streamUuid: String,
+        keyUuid: String
+    ) throws -> Data {
+        try validKey(groupKey)
+        let info = try messageInfo(streamUuid: streamUuid, keyUuid: keyUuid)
+        guard envelope.count >= keyBytes + tagBytes else {
+            throw ChatCryptoError.invalidCiphertext
+        }
+        let salt = envelope.prefix(keyBytes)
+        var messageKey = HkdfSha256.derive(
+            ikm: groupKey,
+            salt: Data(salt),
+            info: info,
+            outputByteCount: keyBytes
+        )
+        defer { messageKey.resetBytes(in: 0..<messageKey.count) }
+        do {
+            var aad = Data()
+            aad.append(info)
+            aad.append(salt)
+            return try ChaChaAead.decrypt(
+                key: SymmetricKey(data: messageKey),
+                nonce: Data(count: 12),
+                ciphertext: envelope.suffix(from: keyBytes),
+                aad: aad
+            )
+        } catch {
+            throw ChatCryptoError.invalidCiphertext
+        }
+    }
+
+    func messageInfo(streamUuid: String, keyUuid: String) throws -> Data {
+        if streamUuid.isEmpty || keyUuid.isEmpty {
+            throw ChatCryptoError.invalidContext
+        }
+        return try contextJson([
+            "workspace-chat-crypto-v1",
+            "message",
+            streamUuid,
+            keyUuid,
+        ])
     }
 }
 

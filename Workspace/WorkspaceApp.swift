@@ -25,7 +25,7 @@ struct WorkspaceApp: App {
             DraftData.self,
             FolderData.self,
             FolderItemData.self,
-            LastMessageData.self,
+            ReferenceMessageData.self,
             MessageReactionData.self,
             StreamBindingData.self,
         ])

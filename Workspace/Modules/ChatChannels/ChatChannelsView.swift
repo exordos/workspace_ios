@@ -34,14 +34,19 @@ struct ChatChannelsView: View {
 
     @Query var streams: [StreamData]
 
+    @Query var folders: [FolderData]
+
     var body: some View {
         NavigationStack(path: $path) {
             ZStack {
                 VStack {
-                    if !viewModel.folders.isEmpty {
+                    if !folders.isEmpty {
+                        let sortedFolders = folders.sorted {
+                            $0.createdAt < $1.createdAt
+                        }
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack {
-                                ForEach(viewModel.folders, id: \.self) { folder in
+                                ForEach(sortedFolders, id: \.self) { folder in
                                     Text(folder.title)
                                         .foregroundStyle(folder.uuid == viewModel.currentlySelectedFolder?.uuid ?  Color.textHeaders : Color.textAdditional30)
                                         .font(.system(size: 14, weight: .medium))
@@ -56,8 +61,7 @@ struct ChatChannelsView: View {
                     let notArchivedStreams = streams.filter { $0.isArchived == false }
                     let filteredStreams = if let currentlySelectedFolder = viewModel.currentlySelectedFolder {
                         notArchivedStreams.filter { stream in
-                            guard let folderItems = currentlySelectedFolder.folderItems else { return false }
-                            let folderItemIds = folderItems.map { folderItem in folderItem.streamUuid }
+                            let folderItemIds = currentlySelectedFolder.folderItems.map { folderItem in folderItem.stream?.uuid }
                             return folderItemIds.contains(stream.uuid)
                         }
                     } else {
@@ -216,7 +220,7 @@ struct ChatChannelsView: View {
         .onAppear {
             viewModel.onAppear()
         }
-        .showLoader(viewModel.loadingState == .loading)
+        .showLoader(viewModel.loadingState == .loading, isFull: streams.isEmpty)
         .fullScreenError(errorViewModel: $viewModel.errorViewModel)
     }
 }
@@ -327,7 +331,7 @@ struct TopicHeaderView: View {
                     } label: {
                         let imageName = switch (topic.notificationMode) {
                         case .default: "notificationsSmall"
-                        case .follow: "volumeSmall"
+                        case .follow, .unmute: "volumeSmall"
                         case .mute: "notificationsOffSmall"
                         }
                         Image(imageName)

@@ -12,6 +12,8 @@ struct KeyAnnouncedMessageView: View {
     let payload: MessagePayload.KeyAnnounced
 
     var body: some View {
-        Text("The security key was updated")
+        Text("Ключ шифрования обновлён")
+            .font(.system(size: 14.0))
+            .foregroundColor(Color.textAdditional30)
     }
 }

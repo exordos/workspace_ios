@@ -37,7 +37,6 @@ struct DirectUserView: View {
                 AvatarView(avatarUrn: user.avatar, baseUrl: viewModel.userProfile.selectedServer?.baseUrl ?? "", color: nil, name: user.displayableName, enhanceImageRequest: viewModel.apiClient.addHeaders)
                     .frame(width: 40.0, height: 40.0)
                     .clipShape(Circle())
-                    .padding(.trailing, 4.0)
                 VStack(alignment: .leading) {
                     Text(user.displayableName)
                         .font(.system(size: 14.0))

@@ -8,6 +8,7 @@ import Combine
 import Foundation
 
 protocol APIClient {
+    var authorizationHeaders: [String: String] { get }
     func createPublisher<T: APIRequest>(for request: T) -> AnyPublisher<T.Response, Error>
     func addBaseUrl(to relativeUrl: String) -> String
     func addHeaders(to request: URLRequest) -> URLRequest

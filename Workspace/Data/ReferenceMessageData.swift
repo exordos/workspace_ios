@@ -1,5 +1,5 @@
 //
-//  LastMessageData.swift
+//  ReferenceMessageData.swift
 //  Workspace
 //
 //
@@ -8,7 +8,7 @@ import Foundation
 import SwiftData
 
 @Model
-class LastMessageData: Hashable, Identifiable {
+class ReferenceMessageData: Hashable, Identifiable {
     @Attribute(.unique) var uuid: String
     var updatedAt: Date
     var createdAt: Date
@@ -25,16 +25,16 @@ class LastMessageData: Hashable, Identifiable {
         switch payload {
         case .markdown(let markdownMessage):
             markdownMessage.content
-        case .e2ee(let e2eeMessage):
-            ""
-        case .keyRequest(let keyRequestMessage):
-            ""
-        case .keyGrant(let keyGrantMessage):
-            ""
-        case .keyReject(let keyRejectMessage):
-            ""
-        case .keyAnnounced(let keyAnnouncedMessage):
-            ""
+        case .e2ee:
+            "Зашифрованное сообщение"
+        case .keyRequest:
+            "Отправлен запрос ключа"
+        case .keyGrant:
+            "Запрос ключа одобрен"
+        case .keyReject:
+            "Запрос ключа отклонён"
+        case .keyAnnounced:
+            "Ключ шифрования обновлён"
         case .undefined:
             ""
         }
@@ -68,5 +68,9 @@ class LastMessageData: Hashable, Identifiable {
         self.stream = stream
         self.topic = topic
         self.author = author
+    }
+
+    var messageData: MessageData {
+        return MessageData(from: self)
     }
 }

@@ -14,7 +14,7 @@ import CryptoKit
 final class ChatViewModel: ObservableObject {
 
     private struct Constants {
-        static let pageLimit = 50
+        static let pageLimit = 100
     }
 
     @Published private(set) var model: Chat
@@ -27,6 +27,10 @@ final class ChatViewModel: ObservableObject {
     @Published var messageToSend: MessageResponseData?
     @Published var jitsiNameItem: JitsiNameItem?
     @Published var streams: [StreamResponseData] = []
+    @Published var editedMessage: MessageData?
+    @Published var editedMessageBackupText: String?
+    @Published var qoutedMessages: [MessageData] = []
+    @Published var selectedQuotedMessage: MessageData?
     private(set) var onInfoButtonTap: () -> Void
     private(set) var onUserTap: (String) -> Void
 
@@ -58,6 +62,18 @@ final class ChatViewModel: ObservableObject {
         if loadingState == .initialized {
             loadInitialMessages()
         }
+    }
+
+    func onEditMessageTapped(_ editedMessage: MessageData) {
+        self.editedMessage = editedMessage
+    }
+
+    func onInitialQuoteMessageTapped(_ quotedMessage: MessageData) {
+        self.qoutedMessages = [quotedMessage]
+    }
+
+    func onAddQuoteMessageTapped(_ quotedMessage: MessageData) {
+
     }
 
     func onSendButtonTapped(with currentStream: StreamData?) async {
@@ -154,6 +170,45 @@ final class ChatViewModel: ObservableObject {
         }
     }
 
+    func quotedText(from message: MessageData) -> String {
+        switch message.payload {
+        case let .markdown(markdown):
+            let textMessageParts = MarkdownPayloadParser.parse(markdown.content).compactMap {
+                switch $0 {
+                case let .plainText(text: text):
+                    return text
+                default:
+                    return nil
+                }
+            }
+            return textMessageParts.last ?? "Cообщение не найдено"
+        case let .e2ee(e2eePayload):
+            if let text = decryptedMessage(from: e2eePayload, currentStreamUuid: model.streamUuid) {
+                let textMessageParts = MarkdownPayloadParser.parse(text).compactMap {
+                    switch $0 {
+                    case let .plainText(text: text):
+                        return text
+                    default:
+                        return nil
+                    }
+                }
+                return textMessageParts.last ?? "Cообщение не найдено"
+            } else {
+                return "Зашифрованное сообщение"
+            }
+        case .keyRequest:
+            return "Ключ запрошен"
+        case .keyGrant:
+            return "Запрос ключа одобрен"
+        case .keyReject:
+            return "Запрос ключа отклонён"
+        case .keyAnnounced:
+            return "Установлен новый ключ"
+        case .undefined:
+            return "Данное сообщение не поддерживается в текущей версии Workspace"
+        }
+    }
+
     func loadInitialMessages() {
         loadMessages()
     }
@@ -167,7 +222,7 @@ final class ChatViewModel: ObservableObject {
                 }
             } receiveValue: { [weak self] response in
                 guard let self else { return }
-                eventHandler.addMessages(response, streamUuid: model.streamUuid, topicUuid: model.topicUuid)
+                eventHandler.addMessagesWithReferences(response, streamUuid: model.streamUuid, topicUuid: model.topicUuid)
             }
             .store(in: &cancellables)
     }
@@ -182,32 +237,12 @@ final class ChatViewModel: ObservableObject {
         jitsiNameItem = .init(jitsiName: jitsiName)
     }
 
-    func keyGrantMessage(for payload: MessagePayload.KeyGrant) -> String {
-        do {
-            let senderFetchDescriptor = FetchDescriptor<UserData>(predicate: #Predicate{ user in
-                user.uuid == payload.senderDeviceId
-            })
-            let sender = try eventHandler.userProfile.context.fetch(senderFetchDescriptor).first
-            let recipientFetchDescriptor = FetchDescriptor<UserData>(predicate: #Predicate{ user in
-                user.uuid == payload.recipientDeviceId
-            })
-            let recipient = try eventHandler.userProfile.context.fetch(recipientFetchDescriptor).first
-            return "\(sender?.displayableName ?? "Alice") sent a security key to \(recipient?.displayableName ?? "Bob")"
-        } catch {
-            return "Alice sent a security key to Bob"
-        }
+    func keyGrantMessage(for grantMessageData: MessageData, request: MessageData, requestPayload: MessagePayload.KeyRequest) -> String {
+        return "\(grantMessageData.author?.displayableName ?? "Администратор") отправил ключ шифрования \(request.author?.displayableName ?? "Пользователю") для устройства \(requestPayload.deviceName)"
     }
 
-    func keyRequestMessage(for payload: MessagePayload.KeyRequest, authorUuid: String) -> String {
-        do {
-            let authorFetchDescriptor = FetchDescriptor<UserData>(predicate: #Predicate{ user in
-                user.uuid == authorUuid
-            })
-            let author = try eventHandler.userProfile.context.fetch(authorFetchDescriptor).first
-            return "\(author?.displayableName ?? "Alice") requested a security key for device \(payload.deviceName)"
-        } catch {
-            return "Alice requested a security key for device \(payload.deviceName)"
-        }
+    func keyRequestMessage(for payload: MessagePayload.KeyRequest, author: UserData) -> String {
+        return "\(author.displayableName) запросил ключ шифрования для устройства \(payload.deviceName)"
     }
 
     func wasRequestFulfilled(payload: MessagePayload.KeyRequest, messageUuid: String, streamUuid: String, topicUuid: String) -> Bool {
@@ -232,11 +267,11 @@ final class ChatViewModel: ObservableObject {
         }
     }
 
-    func decryptedMessage(from payload: MessagePayload.E2ee, currentStream: StreamData?) -> String? {
-        guard let currentStream, let currentUser = eventHandler.ownUser, let keyData = eventHandler.userProfile.keyData(keyUuid: payload.keyUuid, userUuid: currentUser.uuid, streamUuid: currentStream.uuid), let data = Data(base64Encoded: payload.content) else { return nil }
+    func decryptedMessage(from payload: MessagePayload.E2ee, currentStreamUuid: String) -> String? {
+        guard let currentUser = eventHandler.ownUser, let keyData = eventHandler.userProfile.keyData(keyUuid: payload.keyUuid, userUuid: currentUser.uuid, streamUuid: currentStreamUuid), let data = Data(base64Encoded: payload.content) else { return nil }
 
         do {
-            let decryptedMessageData = try decryptMessage(groupKey: keyData, envelope: data, streamUuid: currentStream.uuid, keyUuid: payload.keyUuid)
+            let decryptedMessageData = try decryptMessage(groupKey: keyData, envelope: data, streamUuid: currentStreamUuid, keyUuid: payload.keyUuid)
             return String(data: decryptedMessageData, encoding: .utf8)
         } catch {
             return nil
@@ -398,19 +433,6 @@ final class ChatViewModel: ObservableObject {
         ])
     }
 
-    enum HkdfSha256 {
-        /// RFC 5869 HKDF-SHA256 (not the HPKE labeled Extract/Expand).
-        static func derive(ikm: Data, salt: Data, info: Data, outputByteCount: Int) -> Data {
-            let key = HKDF<SHA256>.deriveKey(
-                inputKeyMaterial: SymmetricKey(data: ikm),
-                salt: salt,
-                info: info,
-                outputByteCount: outputByteCount
-            )
-            return key.withUnsafeBytes { Data($0) }
-        }
-    }
-
     @MainActor
     private func imageData(
         from image: Image,
@@ -459,4 +481,17 @@ struct JitsiStyleRoomNameGenerator {
 struct JitsiNameItem: Identifiable {
     let id = UUID()
     let jitsiName: String
+}
+
+enum HkdfSha256 {
+    /// RFC 5869 HKDF-SHA256 (not the HPKE labeled Extract/Expand).
+    static func derive(ikm: Data, salt: Data, info: Data, outputByteCount: Int) -> Data {
+        let key = HKDF<SHA256>.deriveKey(
+            inputKeyMaterial: SymmetricKey(data: ikm),
+            salt: salt,
+            info: info,
+            outputByteCount: outputByteCount
+        )
+        return key.withUnsafeBytes { Data($0) }
+    }
 }

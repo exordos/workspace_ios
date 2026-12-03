@@ -14,7 +14,7 @@ final class ChatChannelsViewModel: ObservableObject {
     @Published private(set) var model: ChatChannels
     @Published var loadingState: LoadingState = .initialized
     @Published var folders: [FolderResponseData] = []
-    @Published var currentlySelectedFolder: FolderResponseData?
+    @Published var currentlySelectedFolder: FolderData?
     private(set) var apiClient: APIClient
     let userProfile: UserProfile
     private(set) var eventHandler: EventHandler
@@ -79,6 +79,8 @@ final class ChatChannelsViewModel: ObservableObject {
         case .default:
                 .follow
         case .follow:
+                .unmute
+        case .unmute:
                 .mute
         }
         setTopicNotificationMode(topicUuid: topic.uuid, notificationMode: nextNotificationMode.rawValue)

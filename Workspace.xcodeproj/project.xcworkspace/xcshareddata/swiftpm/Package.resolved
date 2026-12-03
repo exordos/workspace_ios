@@ -1,5 +1,5 @@
 {
-  "originHash" : "71ecb1cf793c27766781612e8dea921bb58aec15a97b171bc2f1ca4a077403ce",
+  "originHash" : "ddac74e0825abc792994c6b9fc32c256f87aed6bf9bb4e3137cd46bc8909c556",
   "pins" : [
     {
       "identity" : "abseil-cpp-binary",
@@ -152,6 +152,42 @@
       "state" : {
         "revision" : "f4a19a3c313dc2616c70bb49d29a799fb16be837",
         "version" : "2.4.1"
+      }
+    },
+    {
+      "identity" : "sdwebimage",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/SDWebImage/SDWebImage.git",
+      "state" : {
+        "revision" : "2de3a496eaf6df9a1312862adcfd54acd73c39c0",
+        "version" : "5.21.7"
+      }
+    },
+    {
+      "identity" : "sdwebimageswiftui",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/SDWebImage/SDWebImageSwiftUI.git",
+      "state" : {
+        "revision" : "0e331457ca9af2f0b08bcaa138a91ffb907b004f",
+        "version" : "3.1.4"
+      }
+    },
+    {
+      "identity" : "sdwebimagewebpcoder",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/SDWebImage/SDWebImageWebPCoder.git",
+      "state" : {
+        "revision" : "12d83edbcc795fb7b5c0c3cb74d739108d3357d2",
+        "version" : "0.15.0"
+      }
+    },
+    {
+      "identity" : "swift-emoji",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/klaaspieter/swift-emoji",
+      "state" : {
+        "revision" : "cef202ae049dda659821523fc28e7ef94ce0b630",
+        "version" : "0.1.1"
       }
     },
     {

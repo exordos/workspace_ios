@@ -21,8 +21,8 @@ class UserData: Hashable, Identifiable {
 
     var messages: [MessageData] = []
 
-    @Relationship(deleteRule: .cascade, inverse:\LastMessageData.author)
-    var lastMessages: [LastMessageData] = []
+    @Relationship(deleteRule: .cascade, inverse:\ReferenceMessageData.author)
+    var lastMessages: [ReferenceMessageData] = []
 
     @Relationship(deleteRule: .cascade, inverse:\StreamData.directUser)
     var directStream: StreamData?
