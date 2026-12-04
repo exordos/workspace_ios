@@ -9,13 +9,22 @@ import PhotosUI
 
 struct ChatInputView: View {
 
+    @ObservedObject var viewModel: ChatViewModel
     @Binding var typedMessage: String
     @State var selectedItem: PhotosPickerItem?
     @Binding var image: Image?
+    @State var shouldPresentStickerSelection = false
     let onSend: () -> Void
 
     var body: some View {
         VStack(alignment: .leading) {
+            if shouldPresentStickerSelection {
+
+            } else if let editedMessage = viewModel.editedMessage {
+
+            } else if !viewModel.qoutedMessages.isEmpty {
+
+            }
             if let image {
                 image
                     .resizable()
@@ -26,8 +35,14 @@ struct ChatInputView: View {
                     PhotosPicker(selection: $selectedItem, matching: .images, preferredItemEncoding: .automatic) {
                         Image("attachFile")
                     }
-                    TextField("", text: $typedMessage, axis: .vertical)
-                        .lineLimit(4)
+                    ZStack(alignment: .trailing) {
+                        TextField("", text: $typedMessage, axis: .vertical)
+                            .lineLimit(4)
+                        Button {
+                        } label: {
+                            Image("addSticker")
+                        }
+                    }
                 }
                 .padding(8.0)
                 .background(Color.background)

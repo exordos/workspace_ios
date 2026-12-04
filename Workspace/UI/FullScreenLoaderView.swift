@@ -59,20 +59,26 @@ struct FullScreenLoaderView: View {
 struct LoadingView: ViewModifier {
 
     var isLoading: Bool
+    var isFull: Bool
 
     func body(content: Content) -> some View {
-        ZStack {
+        ZStack(alignment: isFull ? .center : .bottomLeading) {
             content
             if isLoading {
-                FullScreenLoaderView()
+                if isFull {
+                    FullScreenLoaderView()
+                } else {
+                    PartialLoaderView()
+                        .padding(25.0)
+                }
             }
         }
     }
 }
 
 extension View {
-    func showLoader(_ isLoading: Bool) -> some View {
-        modifier(LoadingView(isLoading: isLoading))
+    func showLoader(_ isLoading: Bool, isFull: Bool = true) -> some View {
+        modifier(LoadingView(isLoading: isLoading, isFull: isFull))
     }
 }
 

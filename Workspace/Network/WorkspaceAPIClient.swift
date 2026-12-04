@@ -32,7 +32,10 @@ class WorkspaceAPIClient: NSObject, APIClient {
 
         super.init()
         Self.current = self
-        urlSession = URLSession(configuration: .default, delegate: nil, delegateQueue: nil)
+        let config = URLSessionConfiguration.ephemeral
+        config.urlCache = nil
+        config.requestCachePolicy = .reloadIgnoringLocalAndRemoteCacheData
+        urlSession = URLSession(configuration: config, delegate: nil, delegateQueue: nil)
     }
 
     func createPublisher<T: APIRequest>(for request: T) -> AnyPublisher<T.Response, Error> {
@@ -83,8 +86,8 @@ class WorkspaceAPIClient: NSObject, APIClient {
             let refreshToken = userProfile?.refreshToken ?? ""
             let refreshRequest = RefreshTokenRequest(with: refreshToken)
             let urlRequest = try prepare(refreshRequest)
-            let urlRequestWithHeaders = urlRequest.applying(httpHeaders(for: refreshRequest))
-
+            var urlRequestWithHeaders = urlRequest.applying(httpHeaders(for: refreshRequest))
+            urlRequestWithHeaders.cachePolicy = .reloadIgnoringLocalAndRemoteCacheData
             return urlSession.dataTaskPublisher(for: urlRequestWithHeaders)
                 .tryMap { [weak self] result -> RefreshTokenResponseData in
                     guard let response = result.response as? HTTPURLResponse,
@@ -284,7 +287,7 @@ class WorkspaceAPIClient: NSObject, APIClient {
         return headers
     }
 
-    private var authorizationHeaders: [String: String] {
+    var authorizationHeaders: [String: String] {
         var headers: [String: String] = [:]
         if let accessToken {
             headers["Authorization"] = "Bearer \(accessToken)"

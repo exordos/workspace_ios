@@ -33,8 +33,8 @@ class StreamData: Identifiable, Hashable {
     @Relationship(deleteRule: .cascade, inverse:\MessageData.stream)
     var messages: [MessageData] = []
 
-    @Relationship(deleteRule: .cascade, inverse:\LastMessageData.stream)
-    var lastMessages: [LastMessageData] = []
+    @Relationship(deleteRule: .cascade, inverse:\ReferenceMessageData.stream)
+    var lastMessages: [ReferenceMessageData] = []
 
     @Relationship(deleteRule: .cascade, inverse:\StreamBindingData.stream)
     var streamBindings: [StreamBindingData] = []
@@ -63,7 +63,7 @@ class StreamData: Identifiable, Hashable {
 }
 
 extension StreamData {
-    var lastMessage: LastMessageData? {
+    var lastMessage: ReferenceMessageData? {
         guard !lastMessages.isEmpty else { return nil }
         
         return lastMessages.sorted { $0.createdAt > $1.createdAt }.first

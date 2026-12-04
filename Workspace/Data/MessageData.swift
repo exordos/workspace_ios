@@ -21,25 +21,6 @@ class MessageData: Hashable, Identifiable {
     var stream: StreamData?
     var topic: TopicData?
 
-    var thumbnail: String {
-        switch payload {
-        case .markdown(let markdownMessage):
-            markdownMessage.content
-        case .e2ee(let e2eeMessage):
-            ""
-        case .keyRequest(let keyRequestMessage):
-            ""
-        case .keyGrant(let keyGrantMessage):
-            ""
-        case .keyReject(let keyRejectMessage):
-            ""
-        case .keyAnnounced(let keyAnnouncedMessage):
-            ""
-        case .undefined:
-            ""
-        }
-    }
-
     init(with messageResonseData: MessageResponseData, stream: StreamData, topic: TopicData) {
         self.uuid = messageResonseData.uuid
         self.updatedAt = messageResonseData.updatedAt
@@ -67,6 +48,18 @@ class MessageData: Hashable, Identifiable {
         self.payload = payload
         self.stream = stream
         self.topic = topic
+    }
+
+    init(from referenceMessage: ReferenceMessageData) {
+        self.uuid = referenceMessage.uuid
+        self.updatedAt = referenceMessage.updatedAt
+        self.createdAt = referenceMessage.createdAt
+        self.isOwn = referenceMessage.isOwn
+        self.authorUuid = referenceMessage.authorUuid
+        self.reactions = referenceMessage.reactions
+        self.payload = referenceMessage.payload
+        self.stream = referenceMessage.stream
+        self.topic = referenceMessage.topic
     }
 }
 

@@ -68,4 +68,5 @@ enum TopicResponseNotificationMode: String, Codable {
     case mute
     case `default`
     case follow
+    case unmute
 }

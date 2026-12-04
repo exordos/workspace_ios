@@ -68,3 +68,33 @@ extension Bundle {
         return (infoDictionary?["CFBundleVersion"] as? String) ?? ""
     }
 }
+
+extension BidirectionalCollection where Iterator.Element: Equatable {
+    typealias Element = Self.Iterator.Element
+
+    func element(after item: Element) -> Element? {
+        if let itemIndex = self.firstIndex(of: item) {
+            let lastItem: Bool = (index(after:itemIndex) == endIndex)
+            if lastItem {
+                return nil
+            } else {
+                return self[index(after:itemIndex)]
+            }
+        } else {
+            return nil
+        }
+    }
+
+    func element(before item: Element) -> Element? {
+        if let itemIndex = self.firstIndex(of: item) {
+            let firstItem: Bool = (itemIndex == startIndex)
+            if firstItem {
+                return nil
+            } else {
+                return self[index(before:itemIndex)]
+            }
+        } else {
+            return nil
+        }
+    }
+}

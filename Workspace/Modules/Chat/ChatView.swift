@@ -44,6 +44,10 @@ struct ChatView: View {
                             ForEach(messages) { message in
                                 ChatMessageView(viewModel: viewModel,
                                                 message: message,
+                                                previousMessage: messages.element(before: message),
+                                                nextMessage: messages.element(after: message),
+                                                referenceMessage: nil,
+                                                currentStream: currentStreamArray.first,
                                                 isCurrentUser: message.isOwn,
                                                 currentJitsiBaseUrl: viewModel.eventHandler.meetUrl,
                                                 enhanceImageUrl: viewModel.apiClient.addBaseUrl,
@@ -106,13 +110,13 @@ struct ChatView: View {
                                                 }
                                             }
                                             Button {
-
+                                                viewModel.onInitialQuoteMessageTapped(message)
                                             } label: {
                                                 Text("Ответить")
                                             }
                                             if message.isOwn {
                                                 Button {
-
+                                                    viewModel.onEditMessageTapped(message)
                                                 } label: {
                                                     Text("Редактировать")
                                                 }
@@ -138,7 +142,7 @@ struct ChatView: View {
                 }
                 .padding(12.0)
             } else {
-                ChatInputView(typedMessage: $viewModel.message, image: $viewModel.image, onSend: {
+                ChatInputView(viewModel: viewModel, typedMessage: $viewModel.message, image: $viewModel.image, onSend: {
                     Task {
                         await viewModel.onSendButtonTapped(with: currentStreamArray.first)
                     }

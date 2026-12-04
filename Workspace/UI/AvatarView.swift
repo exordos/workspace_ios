@@ -35,7 +35,12 @@ struct AvatarView: View {
                 }
             }
         } else if let color {
-            Color(hex: color)
+            ZStack {
+                Color(hex: color)
+                Text(name.first?.uppercased() ?? " ")
+                    .font(.system(size: 28.0))
+                    .foregroundStyle(Color.white)
+            }
         } else {
             Color.gray
         }

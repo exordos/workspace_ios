@@ -17,6 +17,8 @@ struct StreamInfoView: View {
 
     @Query var currentStreamArray: [StreamData]
 
+    @Environment(\.modelContext) var modelContext
+
     init(viewModel: StreamInfoViewModel, streamUuid: String) {
         self.viewModel = viewModel
 
@@ -94,7 +96,8 @@ struct StreamInfoView: View {
                 .padding(12.0)
             ScrollView {
                 LazyVStack(alignment: .leading) {
-                    let bindedUsers: [UserData] = currentStreamArray.first?.streamBindings.compactMap(\.user) ?? []
+                    let bindings = currentStreamArray.first?.streamBindings
+                    let bindedUsers: [UserData] = bindings?.compactMap(\.user) ?? []
                     ForEach(bindedUsers, id:\.self) { user in
                         ParticipantView(user: user, viewModel: viewModel)
                     }

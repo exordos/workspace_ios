@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		BE26BE0A30AE463B00CC98A9 /* EmojiData in Frameworks */ = {isa = PBXBuildFile; productRef = BE26BE0930AE463B00CC98A9 /* EmojiData */; };
+		BE2D5B1C30BF51CF003E5B14 /* SDWebImageSwiftUI in Frameworks */ = {isa = PBXBuildFile; productRef = BE2D5B1B30BF51CF003E5B14 /* SDWebImageSwiftUI */; };
+		BE2D5B2A30BF6421003E5B14 /* SDWebImageWebPCoder in Frameworks */ = {isa = PBXBuildFile; productRef = BE2D5B2930BF6421003E5B14 /* SDWebImageWebPCoder */; };
 		BEECD2C42FD89B1E00A11A29 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = BEECD2C32FD89B1E00A11A29 /* FirebaseCore */; };
 		BEECD2C62FD89B1E00A11A29 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = BEECD2C52FD89B1E00A11A29 /* FirebaseCrashlytics */; };
 		BEECD2C82FD89B1E00A11A29 /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = BEECD2C72FD89B1E00A11A29 /* FirebaseMessaging */; };
@@ -73,10 +76,13 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				BE2D5B1C30BF51CF003E5B14 /* SDWebImageSwiftUI in Frameworks */,
 				BEECD2C82FD89B1E00A11A29 /* FirebaseMessaging in Frameworks */,
 				BEECD2C62FD89B1E00A11A29 /* FirebaseCrashlytics in Frameworks */,
 				BEECD2C42FD89B1E00A11A29 /* FirebaseCore in Frameworks */,
+				BE26BE0A30AE463B00CC98A9 /* EmojiData in Frameworks */,
 				BEFE76CF2F79B336002AA135 /* JitsiMeetSDK in Frameworks */,
+				BE2D5B2A30BF6421003E5B14 /* SDWebImageWebPCoder in Frameworks */,
 				BEECD2DE2FE1A79500A11A29 /* Kingfisher in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -151,6 +157,9 @@
 				BEECD2C52FD89B1E00A11A29 /* FirebaseCrashlytics */,
 				BEECD2C72FD89B1E00A11A29 /* FirebaseMessaging */,
 				BEECD2DD2FE1A79500A11A29 /* Kingfisher */,
+				BE26BE0930AE463B00CC98A9 /* EmojiData */,
+				BE2D5B1B30BF51CF003E5B14 /* SDWebImageSwiftUI */,
+				BE2D5B2930BF6421003E5B14 /* SDWebImageWebPCoder */,
 			);
 			productName = Workspace;
 			productReference = BEE7418E2F47AAEC00137C3A /* Workspace.app */;
@@ -240,6 +249,9 @@
 				BEFE76C92F79AAB5002AA135 /* XCRemoteSwiftPackageReference "giphy-ios-sdk" */,
 				BEECD2C22FD89B1E00A11A29 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
 				BEECD2DC2FE1A79500A11A29 /* XCRemoteSwiftPackageReference "Kingfisher" */,
+				BE26BE0830AE463B00CC98A9 /* XCRemoteSwiftPackageReference "swift-emoji" */,
+				BE2D5B1A30BF51CF003E5B14 /* XCRemoteSwiftPackageReference "SDWebImageSwiftUI" */,
+				BE2D5B2830BF6421003E5B14 /* XCRemoteSwiftPackageReference "SDWebImageWebPCoder" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = BEE7418F2F47AAEC00137C3A /* Products */;
@@ -652,6 +664,30 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		BE26BE0830AE463B00CC98A9 /* XCRemoteSwiftPackageReference "swift-emoji" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/klaaspieter/swift-emoji";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.1.1;
+			};
+		};
+		BE2D5B1A30BF51CF003E5B14 /* XCRemoteSwiftPackageReference "SDWebImageSwiftUI" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/SDWebImage/SDWebImageSwiftUI.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 3.1.4;
+			};
+		};
+		BE2D5B2830BF6421003E5B14 /* XCRemoteSwiftPackageReference "SDWebImageWebPCoder" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/SDWebImage/SDWebImageWebPCoder.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.15.0;
+			};
+		};
 		BEECD2C22FD89B1E00A11A29 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
@@ -687,6 +723,21 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		BE26BE0930AE463B00CC98A9 /* EmojiData */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = BE26BE0830AE463B00CC98A9 /* XCRemoteSwiftPackageReference "swift-emoji" */;
+			productName = EmojiData;
+		};
+		BE2D5B1B30BF51CF003E5B14 /* SDWebImageSwiftUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = BE2D5B1A30BF51CF003E5B14 /* XCRemoteSwiftPackageReference "SDWebImageSwiftUI" */;
+			productName = SDWebImageSwiftUI;
+		};
+		BE2D5B2930BF6421003E5B14 /* SDWebImageWebPCoder */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = BE2D5B2830BF6421003E5B14 /* XCRemoteSwiftPackageReference "SDWebImageWebPCoder" */;
+			productName = SDWebImageWebPCoder;
+		};
 		BEECD2C32FD89B1E00A11A29 /* FirebaseCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = BEECD2C22FD89B1E00A11A29 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;

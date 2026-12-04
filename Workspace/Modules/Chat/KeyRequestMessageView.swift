@@ -11,14 +11,14 @@ struct KeyRequestMessageView: View {
 
     let viewModel: ChatViewModel
     let payload: MessagePayload.KeyRequest
-    let authorUuid: String
+    let author: UserData
     let messageUuid: String
     @Query var currentStreamArray: [StreamData]
 
-    init(viewModel: ChatViewModel, payload: MessagePayload.KeyRequest, authorUuid: String, messageUuid: String, streamUuid: String) {
+    init(viewModel: ChatViewModel, payload: MessagePayload.KeyRequest, author: UserData, messageUuid: String, streamUuid: String) {
         self.viewModel = viewModel
         self.payload = payload
-        self.authorUuid = authorUuid
+        self.author = author
         self.messageUuid = messageUuid
 
         let streamPredicate = #Predicate<StreamData> { stream in
@@ -45,7 +45,7 @@ struct KeyRequestMessageView: View {
     }
 
     private var attributedText: AttributedString {
-        var text = AttributedString(viewModel.keyRequestMessage(for: payload, authorUuid: authorUuid))
+        var text = AttributedString(viewModel.keyRequestMessage(for: payload, author: author))
         if let currentStream = currentStreamArray.first, currentStream.role == "owner", !viewModel.wasRequestFulfilled(payload: payload, messageUuid: messageUuid, streamUuid: viewModel.model.streamUuid, topicUuid: viewModel.model.topicUuid) {
             var grant = AttributedString(" Grant")
             grant.underlineStyle = .single

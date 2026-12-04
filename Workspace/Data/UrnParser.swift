@@ -37,6 +37,8 @@ struct UrnParser {
             return "https://secure.gravatar.com/avatar/\(id)?d=identicon"
         case "url":
             return String(id)
+        case "sticker":
+            return String(id)
         default:
             return nil
         }
