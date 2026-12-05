@@ -58,6 +58,22 @@ final class EventHandler {
     init(apiClient: APIClient, userProfile: UserProfile) {
         self.apiClient = apiClient
         self.userProfile = userProfile
+
+        sendPushNotificationTokenIfAble()
+
+        NotificationCenter.default.addObserver(self, selector: #selector(sendPushNotificationTokenIfAble), name: .newApnsToken, object: nil)
+    }
+
+    @objc func sendPushNotificationTokenIfAble() {
+        guard let apnsKeyUuid = userProfile.selectedServer?.apnsKeyUuid, let publicKey = userProfile.apnsPublicKey(with: apnsKeyUuid) else { return }
+
+        if userProfile.accessToken != nil, let pushToken = PushTokenRepository.shared.getToken() {
+            let encryption = SendApnsTokenRequest.Encryption(keyUuid: apnsKeyUuid, publicKey: publicKey.base64EncodedString())
+            apiClient.createPublisher(for: SendApnsTokenRequest(deviceUuid: userProfile.deviceId, token: pushToken, encryption: encryption))
+                .receive(on: DispatchQueue.main)
+                .sink { _ in } receiveValue: { _ in}
+                .store(in: &cancellables)
+        }
     }
 
     func shouldRequestEncryptionKey(for stream: StreamData) -> Bool {

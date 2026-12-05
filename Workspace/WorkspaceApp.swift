@@ -8,7 +8,6 @@ import SwiftUI
 import SwiftData
 import JitsiMeetSDK
 import FirebaseCore
-import FirebaseMessaging
 
 @main
 struct WorkspaceApp: App {
@@ -105,8 +104,6 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
         JitsiMeet.sharedInstance().defaultConferenceOptions = defaultOptions
         FirebaseApp.configure()
 
-
-        Messaging.messaging().delegate = self
         UNUserNotificationCenter.current().delegate = self
 
         let authOptions: UNAuthorizationOptions = [.alert, .badge, .sound]
@@ -126,60 +123,13 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
 
     public func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         let tokenString = deviceToken.map { String(format: "%02.2hhx", $0) }.joined()
-        Messaging.messaging().apnsToken = deviceToken
-        print(tokenString)
+
+        PushTokenRepository.shared.setToken(newToken: tokenString)
     }
 
-//    func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable : Any], fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
-//        print(userInfo)
-//
-//        Messaging.messaging().appDidReceiveMessage(userInfo)
-//        completionHandler(.newData)
-//    }
+    func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any]) async -> UIBackgroundFetchResult {
 
-//    func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any]) async -> UIBackgroundFetchResult {
-//        if let kind = userInfo["kind"] as? String {
-//            switch kind {
-//            case "remove_notification_message":
-//                if let messageIdsString = userInfo["message_ids"] as? String {
-//                    let messageIds = messageIdsString.split(separator: ",").map(String.init)
-//                    UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: messageIds)
-//                }
-//            case "private_chat_message":
-//                if let messageId = userInfo["workspace_message_id"] as? String,
-//                   let senderFullName = userInfo["sender_full_name"] as? String,
-//                   let messageContent = userInfo["content"] as? String {
-//                    let content = UNMutableNotificationContent()
-//                    content.title = senderFullName
-//                    content.body = messageContent
-//                    let trigger = UNTimeIntervalNotificationTrigger(timeInterval: .zero, repeats: false)
-//                    let request = UNNotificationRequest(identifier: messageId, content: content, trigger: trigger)
-//                }
-//             case "stream_chat_message":
-//                if let messageId = userInfo["workspace_message_id"] as? String,
-//                   let senderFullName = userInfo["sender_full_name"] as? String,
-//                   let messageContent = userInfo["content"] as? String,
-//                   let stream = userInfo["stream"] as? String,
-//                   let topic = userInfo["topic"] as? String {
-//                    let content = UNMutableNotificationContent()
-//                    content.title = "\(stream) -> \(topic)"
-//                    content.body = "\(senderFullName): \(messageContent)"
-//                    let trigger = UNTimeIntervalNotificationTrigger(timeInterval: .zero, repeats: false)
-//                    let request = UNNotificationRequest(identifier: messageId, content: content, trigger: trigger)
-//                }
-//            default:
-//                break
-//            }
-//        }
-//        Messaging.messaging().appDidReceiveMessage(userInfo)
-//        print(userInfo)
-//        return UIBackgroundFetchResult.newData
-//    }
-}
-
-extension AppDelegate: MessagingDelegate {
-    @objc func messaging(_ messaging: Messaging, didReceiveRegistrationToken fcmToken: String?) {
-        print(fcmToken)
+        print(userInfo)
+        return UIBackgroundFetchResult.newData
     }
-
 }

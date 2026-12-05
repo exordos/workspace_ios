@@ -43,7 +43,9 @@ final class ChooseServerViewModel: ObservableObject {
                 self?.loadingState = .loaded
             } receiveValue: { [weak self] response in
                 guard let self else { return }
-                let newServerConfig = ServerConfig(uuid: UUID().uuidString.lowercased(), baseUrl: model.baseUrl, imageUrl: response.realmUrl, name: response.realmName)
+                let apnsKeyUuid = UUID().uuidString.lowercased()
+                self.userProfile.createApnsKey(with: apnsKeyUuid)
+                let newServerConfig = ServerConfig(uuid: UUID().uuidString.lowercased(), baseUrl: model.baseUrl, imageUrl: response.realmUrl, name: response.realmName, apnsKeyUuid: apnsKeyUuid)
                 userProfile.addServerConfig(newServerConfig)
                 self.loadingState = .loaded
             }

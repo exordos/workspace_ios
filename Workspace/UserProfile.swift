@@ -104,6 +104,19 @@ class UserProfile: ObservableObject {
         return try? getStringValueFromKeychain(for: (UserProfileKeichainKey.refreshTokenKey.rawValue + serverUuid))
     }
 
+    func createApnsKey(with uuid: String) {
+        let privateKey = Curve25519.KeyAgreement.PrivateKey()
+        let publicKey = privateKey.publicKey
+        self.chatRequestPrivateKey = privateKey.rawRepresentation
+        self.chatRequestPublicKey = publicKey.rawRepresentation
+        try? UserProfile.setValueToKeychain(value: privateKey.rawRepresentation, key: UserProfileKeichainKey.apnsDecryptionPrivateKey.rawValue + uuid)
+        try? UserProfile.setValueToKeychain(value: publicKey.rawRepresentation, key: UserProfileKeichainKey.apnsDecryptionPublicKey.rawValue + uuid)
+    }
+
+    func apnsPublicKey(with uuid: String) -> Data? {
+        return try? UserProfile.getValueFromKeychain(for: UserProfileKeichainKey.apnsDecryptionPublicKey.rawValue + uuid)
+    }
+
     func addServerConfig(_ serverConfig: ServerConfig) {
         context.insert(serverConfig)
         serverConfigs.append(serverConfig)
@@ -469,6 +482,8 @@ enum UserProfileKeichainKey: String {
     case chatRequestPublicKeyKey
     case chatRequestPrivateKeyKey
     case encryptedChatKey
+    case apnsDecryptionPublicKey
+    case apnsDecryptionPrivateKey
 }
 
 enum UserProfileUserDefaultsKey: String {
