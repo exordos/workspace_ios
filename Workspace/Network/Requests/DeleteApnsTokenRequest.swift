@@ -1,13 +1,13 @@
 //
-//  DeleteFcmTokenRequest.swift
+//  DeleteApnsTokenRequest.swift
 //  Workspace
 //
 //
 
 import Foundation
 
-struct DeleteFcmTokenRequest: APIRequest {
-    typealias Response = DeleteFcmTokenResponseData
+struct DeleteApnsTokenRequest: APIRequest {
+    typealias Response = DeleteApnsTokenResponseData
     typealias ResponseError = EmptyDecodableError
 
     let grantType: String
@@ -19,11 +19,11 @@ struct DeleteFcmTokenRequest: APIRequest {
     }
 
     var resource: ResourceType {
-        return .relative("/api/core/v1/iam/clients/default/actions/get_token/invoke")
+        return .relative("/api/workspace/v1/push_devices/")
     }
 
     var method: HTTPMethod {
-        return .post
+        return .delete
     }
 
     var requiresApiKey: Bool {
@@ -35,12 +35,5 @@ struct DeleteFcmTokenRequest: APIRequest {
         self.refreshToken = refreshToken
     }
 }
-struct DeleteFcmTokenResponseData: Decodable {
-    let accessToken: String
-    let refreshToken: String
-
-    enum CodingKeys: String, CodingKey {
-        case accessToken = "access_token"
-        case refreshToken = "refresh_token"
-    }
+struct DeleteApnsTokenResponseData: Decodable {
 }

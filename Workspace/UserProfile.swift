@@ -59,8 +59,8 @@ class UserProfile: ObservableObject {
         let serverConfigs = try? context.fetch(FetchDescriptor<ServerConfig>())
         self.serverConfigs = serverConfigs ?? []
         self.selectedServerUuid = UserDefaults.standard.string(forKey: UserProfileUserDefaultsKey.selectedServerConfigKey.rawValue) ?? serverConfigs?.first?.uuid
-        let chatRequestPublicKey = try? UserProfile.getValueFromKeychain(for: UserProfileKeichainKey.chatRequestPublicKeyKey.rawValue)
-        let chatRequestPrivateKey = try? UserProfile.getValueFromKeychain(for: UserProfileKeichainKey.chatRequestPrivateKeyKey.rawValue)
+        let chatRequestPublicKey = try? KeychainService.getValueFromKeychain(for: KeychainServiceKeychainKey.chatRequestPublicKeyKey.rawValue)
+        let chatRequestPrivateKey = try? KeychainService.getValueFromKeychain(for: KeychainServiceKeychainKey.chatRequestPrivateKeyKey.rawValue)
         if let chatRequestPublicKey, let chatRequestPrivateKey {
             self.chatRequestPublicKey = chatRequestPublicKey
             self.chatRequestPrivateKey = chatRequestPrivateKey
@@ -69,8 +69,8 @@ class UserProfile: ObservableObject {
             let publicKey = privateKey.publicKey
             self.chatRequestPrivateKey = privateKey.rawRepresentation
             self.chatRequestPublicKey = publicKey.rawRepresentation
-            try? UserProfile.setValueToKeychain(value: privateKey.rawRepresentation, key: UserProfileKeichainKey.chatRequestPrivateKeyKey.rawValue)
-            try? UserProfile.setValueToKeychain(value: publicKey.rawRepresentation, key: UserProfileKeichainKey.chatRequestPublicKeyKey.rawValue)
+            try? KeychainService.setValueToKeychain(value: privateKey.rawRepresentation, key: KeychainServiceKeychainKey.chatRequestPrivateKeyKey.rawValue)
+            try? KeychainService.setValueToKeychain(value: publicKey.rawRepresentation, key: KeychainServiceKeychainKey.chatRequestPublicKeyKey.rawValue)
         }
         if let deviceId = UserDefaults.standard.string(forKey: UserProfileUserDefaultsKey.deviceKey.rawValue) {
             self.deviceId = deviceId
@@ -88,20 +88,29 @@ class UserProfile: ObservableObject {
 
     func setAccessToken(_ accessToken: String?, for serverUuid: String?) throws {
         guard let serverUuid else { return }
-        try setStringValueToKeychain(value: accessToken, key: UserProfileKeichainKey.accessTokenKey.rawValue + serverUuid)
+        try KeychainService.setStringValueToKeychain(value: accessToken, key: KeychainServiceKeychainKey.accessTokenKey.rawValue + serverUuid)
     }
 
     func setRefreshToken(_ accessToken: String?, for serverUuid: String?) throws {
         guard let serverUuid else { return }
-        try setStringValueToKeychain(value: refreshToken, key: UserProfileKeichainKey.refreshTokenKey.rawValue + serverUuid)
+        try KeychainService.setStringValueToKeychain(value: refreshToken, key: KeychainServiceKeychainKey.refreshTokenKey.rawValue + serverUuid)
     }
 
     func accessToken(for serverUuid: String) -> String? {
-        return try? getStringValueFromKeychain(for: (UserProfileKeichainKey.accessTokenKey.rawValue + serverUuid))
+        return try? KeychainService.getStringValueFromKeychain(for: (KeychainServiceKeychainKey.accessTokenKey.rawValue + serverUuid))
     }
 
     func refreshToken(for serverUuid: String) -> String? {
-        return try? getStringValueFromKeychain(for: (UserProfileKeichainKey.refreshTokenKey.rawValue + serverUuid))
+        return try? KeychainService.getStringValueFromKeychain(for: (KeychainServiceKeychainKey.refreshTokenKey.rawValue + serverUuid))
+    }
+
+    func createApnsKey(with uuid: String) {
+        let privateKey = Curve25519.KeyAgreement.PrivateKey()
+        let publicKey = privateKey.publicKey
+        self.chatRequestPrivateKey = privateKey.rawRepresentation
+        self.chatRequestPublicKey = publicKey.rawRepresentation
+        try? KeychainService.setValueToKeychain(value: privateKey.rawRepresentation, key: KeychainServiceKeychainKey.apnsDecryptionPrivateKey.rawValue + uuid)
+        try? KeychainService.setValueToKeychain(value: publicKey.rawRepresentation, key: KeychainServiceKeychainKey.apnsDecryptionPublicKey.rawValue + uuid)
     }
 
     func addServerConfig(_ serverConfig: ServerConfig) {
@@ -167,44 +176,18 @@ class UserProfile: ObservableObject {
     func addNewGroupKey(_ keyData: Data, keyUuid: String, userUuid: String, streamUuid: String) {
         guard let selectedServer else { return }
 
-        let encryptedChatKeychainId = "\(UserProfileKeichainKey.encryptedChatKey).\(keyUuid).\(userUuid).\(streamUuid)"
-        try? UserProfile.setValueToKeychain(value: keyData, key: encryptedChatKeychainId)
+        let encryptedChatKeychainId = "\(KeychainServiceKeychainKey.encryptedChatKey).\(keyUuid).\(userUuid).\(streamUuid)"
+        try? KeychainService.setValueToKeychain(value: keyData, key: encryptedChatKeychainId)
         let encryptedChatKey = EncryptedChatKey(uuid: keyUuid, streamUuid: streamUuid)
         selectedServer.encryptedChatKeys.append(encryptedChatKey)
     }
 
     func keyData(keyUuid: String, userUuid: String, streamUuid: String) -> Data? {
-        let encryptedChatKeychainId = "\(UserProfileKeichainKey.encryptedChatKey).\(keyUuid).\(userUuid).\(streamUuid)"
-        return try? UserProfile.getValueFromKeychain(for: encryptedChatKeychainId)
+        let encryptedChatKeychainId = "\(KeychainServiceKeychainKey.encryptedChatKey).\(keyUuid).\(userUuid).\(streamUuid)"
+        return try? KeychainService.getValueFromKeychain(for: encryptedChatKeychainId)
     }
 
-    private static func getValueFromKeychain(for key: String) throws -> Data? {
-        let item = KeychainItem(service: KeychainItem.defaultService, account: key)
-        return try item.readValue()
-    }
 
-    private func getStringValueFromKeychain(for key: String) throws -> String? {
-        let item = KeychainItem(service: KeychainItem.defaultService, account: key)
-        return try item.readStringValue()
-    }
-
-    private func setStringValueToKeychain(value: String?, key: String) throws {
-        let item = KeychainItem(service: KeychainItem.defaultService, account: key)
-        guard let value = value else {
-            try item.deleteItem()
-            return
-        }
-        try item.saveStringItem(value)
-    }
-
-    private static func setValueToKeychain(value: Data?, key: String) throws {
-        let item = KeychainItem(service: KeychainItem.defaultService, account: key)
-        guard let value = value else {
-            try item.deleteItem()
-            return
-        }
-        try item.saveItem(value)
-    }
 
     private func validKey(_ key: Data) throws {
         guard key.count == keyBytes else {
@@ -460,15 +443,6 @@ private func i2osp(_ n: Int, _ len: Int) -> Data {
         value >>= 8
     }
     return bytes
-}
-
-
-enum UserProfileKeichainKey: String {
-    case accessTokenKey
-    case refreshTokenKey
-    case chatRequestPublicKeyKey
-    case chatRequestPrivateKeyKey
-    case encryptedChatKey
 }
 
 enum UserProfileUserDefaultsKey: String {
