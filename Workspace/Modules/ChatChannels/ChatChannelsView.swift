@@ -45,14 +45,9 @@ struct ChatChannelsView: View {
                             $0.createdAt < $1.createdAt
                         }
                         ScrollView(.horizontal, showsIndicators: false) {
-                            HStack {
+                            HStack(spacing: 12.0) {
                                 ForEach(sortedFolders, id: \.self) { folder in
-                                    Text(folder.title)
-                                        .foregroundStyle(folder.uuid == viewModel.currentlySelectedFolder?.uuid ?  Color.textHeaders : Color.textAdditional30)
-                                        .font(.system(size: 14, weight: .medium))
-                                        .onTapGesture {
-                                            viewModel.currentlySelectedFolder = folder
-                                        }
+                                    FolderView(folder: folder, viewModel: viewModel)
                                 }
                             }
                         }
@@ -142,30 +137,33 @@ struct ChatChannelsView: View {
                     .background(Color.surface)
                     .padding(.leading, 80.0)
                     .offset(x: offsetX + dragX)
+                    .transition(.asymmetric(
+                        insertion: .move(edge: .trailing),
+                        removal: .identity
+                    ))
                     .simultaneousGesture(
-                                DragGesture(minimumDistance: 20)
-                                    .updating($dragX) { value, state, _ in
-                                        if abs(value.translation.width) > abs(value.translation.height) {
-                                            state = value.translation.width
-                                        }
-                                    }
-                                    .onEnded { value in
-                                        let dx = value.translation.width
-                                        let dy = value.translation.height
-                                        guard abs(dx) > abs(dy), abs(dx) > dismissThreshold else {
-                                            withAnimation(.spring()) { offsetX = 0 }
-                                            return
-                                        }
-                                        let direction: CGFloat = dx > 0 ? 1 : -1
-                                        withAnimation(.easeOut(duration: 0.25)) {
-                                            offsetX = direction * UIScreen.main.bounds.width
-                                        }
-                                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
-                                            viewModel.selectedStream = nil
-                                            offsetX = 0
-                                        }
-                                    }
-                            )
+                        DragGesture(minimumDistance: 20)
+                            .onChanged { value in
+                                guard abs(value.translation.width) > abs(value.translation.height) else { return }
+                                offsetX = value.translation.width
+                            }
+                            .onEnded { value in
+                                let dx = value.translation.width
+                                let dy = value.translation.height
+                                guard abs(dx) > abs(dy), abs(dx) > dismissThreshold else {
+                                    withAnimation(.spring()) { offsetX = 0 }
+                                    return
+                                }
+                                let direction: CGFloat = dx > 0 ? 1 : -1
+                                withAnimation(.easeOut(duration: 0.25)) {
+                                    offsetX = direction * UIScreen.main.bounds.width
+                                }
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                                    viewModel.selectedStream = nil
+                                    offsetX = 0
+                                }
+                            }
+                    )
                 }
             }
             .navigationDestination(for: ChatNavigationDestination.self) { value in
@@ -221,176 +219,7 @@ struct ChatChannelsView: View {
             viewModel.onAppear()
         }
         .showLoader(viewModel.loadingState == .loading, isFull: streams.isEmpty)
-        .fullScreenError(errorViewModel: $viewModel.errorViewModel)
-    }
-}
-
-struct ChatHeaderView: View {
-
-    let stream: StreamData
-    @ObservedObject var viewModel: ChatChannelsViewModel
-
-    var body: some View {
-        ZStack {
-            HStack {
-                AvatarView(avatarUrn: stream.avatarString, baseUrl: viewModel.userProfile.selectedServer?.baseUrl ?? "", color: stream.color, name: stream.name, enhanceImageRequest: viewModel.apiClient.addHeaders)
-                    .frame(width: 40, height: 40.0)
-                    .clipShape(Circle())
-                    .padding(EdgeInsets(top: 12.0, leading: 8.0, bottom: 12.0, trailing: 12.0))
-                VStack(alignment: .leading, spacing: 8.0) {
-                    Text(stream.name)
-                        .foregroundStyle(Color.textHeaders)
-                        .font(.system(size: 14, weight: .medium))
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                    if let lastMessage = stream.lastMessage {
-                        HStack {
-                            Text(lastMessage.author?.displayableName ?? "Пользователь")
-                                .foregroundStyle(Color.textHeaders)
-                                .font(.system(size: 14, weight: .medium))
-                                .lineLimit(1)
-                                .truncationMode(.tail)
-                            Text(lastMessage.thumbnail)
-                                .foregroundStyle(Color.textAdditional50)
-                                .font(.system(size: 12))
-                                .lineLimit(1)
-                                .truncationMode(.tail)
-                        }
-                    }
-                }
-                Spacer()
-                VStack(alignment: .trailing) {
-                    let unreadCount = stream.activeUnreadCount > 0 ? stream.activeUnreadCount : stream.passiveUnreadCount
-                    if unreadCount > 0 {
-                        let badgeColor = stream.activeUnreadCount > 0 ? Color.noticeBase : Color.noticeDisable
-                        BadgeView(item: "\(unreadCount)", color: badgeColor)
-                    }
-                    Spacer()
-                    if let lastMessage = stream.lastMessage {
-                        Text(DateFormatter.timeFormatter.string(from: lastMessage.createdAt))
-                            .foregroundStyle(Color.messageTimeColor)
-                            .font(.system(size: 12))
-                    }
-                }
-                .padding(EdgeInsets(top: 4.0, leading: 8.0, bottom: 4.0, trailing: 0.0))
-            }
-            if viewModel.selectedStream == nil {
-                VStack {
-                    Spacer()
-                    Divider()
-                        .background(Color.line10)
-                }
-            }
-        }
-        .frame(height: 64.0)
-        .padding(.horizontal, 12.0)
-    }
-}
-
-struct TopicHeaderView: View {
-
-    let topic: TopicData
-    let viewModel: ChatChannelsViewModel
-
-    var body: some View {
-        ZStack {
-            HStack {
-                Color(hex: topic.color)
-                    .frame(width: 3.0, height: 47.0)
-                    .padding(.horizontal, 12.0)
-                VStack(alignment: .leading, spacing: 8.0) {
-                    Text(topic.name)
-                        .foregroundStyle(Color.textHeaders)
-                        .font(.system(size: 14, weight: .medium))
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                    if let lastMessage = topic.lastMessage {
-                        HStack {
-                            Text(lastMessage.author?.displayableName ?? "Пользователь")
-                                .foregroundStyle(Color.textHeaders)
-                                .font(.system(size: 14, weight: .medium))
-                                .lineLimit(1)
-                                .truncationMode(.tail)
-                            Text(lastMessage.thumbnail)
-                                .foregroundStyle(Color.textAdditional50)
-                                .font(.system(size: 12))
-                                .lineLimit(1)
-                                .truncationMode(.tail)
-                        }
-                    }
-                }
-                Spacer()
-                VStack(alignment: .trailing) {
-                    if topic.unreadCount > 0 {
-                        let badgeColor = topic.notificationMode == .mute ? Color.noticeDisable : Color.noticeBase
-                        BadgeView(item: "\(topic.unreadCount)", color: badgeColor)
-                    }
-                    Spacer()
-                    Button {
-                        viewModel.setNextNotificationMode(for: topic)
-                    } label: {
-                        let imageName = switch (topic.notificationMode) {
-                        case .default: "notificationsSmall"
-                        case .follow, .unmute: "volumeSmall"
-                        case .mute: "notificationsOffSmall"
-                        }
-                        Image(imageName)
-                    }
-                    .accentColor(Color.textAdditional30)
-
-                }
-                .padding(8.0)
-            }
-            VStack {
-                Spacer()
-                Divider()
-                    .background(Color.line10)
-            }
-        }
-        .frame(height: 64.0)
-    }
-}
-
-struct AddUserView: View {
-    let userList: [UserResponseData]
-    let enhanceAvatarUrl: (String) -> String
-    let onTap: (UserResponseData) -> Void
-
-    @Environment(\.presentationMode) var presentationMode
-
-    var body: some View {
-        VStack {
-            ZStack {
-                Text("Выберите пользователя")
-                HStack {
-                    Spacer()
-                    Button {
-                        presentationMode.wrappedValue.dismiss()
-                    } label: {
-                        Image("cross")
-                    }
-                }
-                .padding(.horizontal, 12.0)
-            }
-            ScrollView {
-                LazyVStack(alignment: .leading) {
-                    ForEach(userList) { user in
-                        HStack {
-//                            if let avatarUrl = user.avatarUrl {
-//                                AvatarView(urlString: enhanceAvatarUrl(avatarUrl))
-//                                    .frame(width: 40, height: 40.0)
-//                                    .clipShape(Circle())
-//                            }
-                            Text("\(user.firstName) \(user.lastName)")
-                                .onTapGesture {
-                                    onTap(user)
-                                }
-                        }
-                    }
-                }
-                .padding(.horizontal, 12.0)
-            }
-        }
+        .screenError(errorViewModel: $viewModel.errorViewModel, isFull: streams.isEmpty)
     }
 }
 

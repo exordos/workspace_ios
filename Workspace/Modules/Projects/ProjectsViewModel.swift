@@ -16,7 +16,7 @@ final class ProjectsViewModel: ObservableObject {
     @Published var loadingState: LoadingState = .initialized
     @Published var selectProjectLoadingState: LoadingState = .initialized
     @Published var actionErrorResult: LocalizedStringKey?
-    @Published var errorViewModel: FullScreenErrorViewModel?
+    @Published var errorViewModel: ScreenErrorViewModel?
 
     private var cancellables: Set<AnyCancellable> = []
 

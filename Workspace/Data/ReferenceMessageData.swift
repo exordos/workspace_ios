@@ -24,19 +24,27 @@ class ReferenceMessageData: Hashable, Identifiable {
     var thumbnail: String {
         switch payload {
         case .markdown(let markdownMessage):
-            markdownMessage.content
+            let textMessageParts = MarkdownPayloadParser.parse(markdownMessage.content).compactMap {
+                switch $0 {
+                case let .plainText(text: text):
+                    return text
+                default:
+                    return nil
+                }
+            }
+            return textMessageParts.last ?? markdownMessage.content
         case .e2ee:
-            "Зашифрованное сообщение"
+            return "Зашифрованное сообщение"
         case .keyRequest:
-            "Отправлен запрос ключа"
+            return "Отправлен запрос ключа"
         case .keyGrant:
-            "Запрос ключа одобрен"
+            return "Запрос ключа одобрен"
         case .keyReject:
-            "Запрос ключа отклонён"
+            return "Запрос ключа отклонён"
         case .keyAnnounced:
-            "Ключ шифрования обновлён"
+            return "Ключ шифрования обновлён"
         case .undefined:
-            ""
+            return ""
         }
     }
 

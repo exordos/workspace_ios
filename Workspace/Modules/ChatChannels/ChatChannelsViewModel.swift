@@ -23,7 +23,7 @@ final class ChatChannelsViewModel: ObservableObject {
     @Published var poolMessages: [MessageResponseData] = []
     @Published var streamTopics: [String: [TopicResponseData]] = [:]
     @Published var streamBindings: [String: [StreamBindingResponseData]] = [:]
-    @Published var errorViewModel: FullScreenErrorViewModel?
+    @Published var errorViewModel: ScreenErrorViewModel?
 
 
     private var cancellables: Set<AnyCancellable> = []

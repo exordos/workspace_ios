@@ -14,10 +14,12 @@ struct PartialLoaderView: View {
     var body: some View {
         ZStack {
             if showLoader {
-                Color.white.opacity(0.7)
+                Color.white.opacity(0.8)
                     .frame(width: 40.0, height: 40.0)
                     .clipShape(RoundedRectangle(cornerRadius: 8.0))
                 Image("loader")
+                    .resizable()
+                    .frame(width: 24.0, height: 24.0)
                     .rotationEffect(Angle(radians: self.isAnimating ? 2 * .pi : .zero))
                     .animation(
                         .easeInOut(duration: 1.0)

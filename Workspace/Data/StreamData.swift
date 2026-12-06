@@ -22,6 +22,7 @@ class StreamData: Identifiable, Hashable {
     var defaultTopicUuid: String?
     var notificationMode: String
     var role: String
+    var avatar: String?
 
     @Relationship(deleteRule: .cascade, inverse:\TopicData.stream)
     var topics: [TopicData] = []
@@ -53,12 +54,17 @@ class StreamData: Identifiable, Hashable {
         self.defaultTopicUuid = streamResponseData.defaultTopicUuid
         self.notificationMode = streamResponseData.notificationMode
         self.role = streamResponseData.role
+        self.avatar = streamResponseData.avatar
     }
 
     var avatarString: String? {
-        guard isPrivate, let avatar = directUser?.avatar else { return nil }
-
-        return avatar
+        if let avatar {
+            return avatar
+        } else if isPrivate, let directAvatar = directUser?.avatar {
+            return directAvatar
+        } else {
+            return nil
+        }
     }
 }
 

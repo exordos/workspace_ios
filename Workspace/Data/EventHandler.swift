@@ -42,14 +42,14 @@ final class EventHandler {
         loadingStateSubject.eraseToAnyPublisher()
     }
 
-    var initialLoadingErrorViewModel: FullScreenErrorViewModel? {
+    var initialLoadingErrorViewModel: ScreenErrorViewModel? {
         didSet {
             initialLoadingErrorSubject.send(initialLoadingErrorViewModel)
         }
     }
 
-    private let initialLoadingErrorSubject = CurrentValueSubject<FullScreenErrorViewModel?, Never>(nil)
-    var initialLoadingErrorPublisher: AnyPublisher<FullScreenErrorViewModel?, Never> {
+    private let initialLoadingErrorSubject = CurrentValueSubject<ScreenErrorViewModel?, Never>(nil)
+    var initialLoadingErrorPublisher: AnyPublisher<ScreenErrorViewModel?, Never> {
         initialLoadingErrorSubject.eraseToAnyPublisher()
     }
 
@@ -222,6 +222,7 @@ final class EventHandler {
                     stream.currentEncryptionKeyUuid = newStreamResponseData.currentEncryptionKeyUuid
                     stream.notificationMode = newStreamResponseData.notificationMode
                     stream.role = newStreamResponseData.role
+                    stream.avatar = newStreamResponseData.avatar
                 } else {
                     let newStreamData = StreamData(from: newStreamResponseData)
                     if let directUserUuid = newStreamResponseData.directUserUuid {
@@ -276,58 +277,7 @@ final class EventHandler {
             try userProfile.context.save()
 
             for newMessageResponseData in initialData.messages {
-                let messageUuid = newMessageResponseData.uuid
-                let messageFetchDescriptor = FetchDescriptor<ReferenceMessageData>(predicate: #Predicate{ message in
-                    message.uuid == messageUuid
-                })
-                let messages = try userProfile.context.fetch(messageFetchDescriptor)
-                let message = messages.first
-                if let message {
-                    let payload: MessagePayload
-                    switch newMessageResponseData.payload {
-                    case let .e2ee(e2eePayload):
-                        payload = .e2ee(.init(kind: .e2ee, content: e2eePayload.content, keyUuid: e2eePayload.keyUuid))
-                    case let .keyAnnounced(keyAnnouncedPayload):
-                        payload = .keyAnnounced(.init(kind: .keyAnnounced, keyUuid: keyAnnouncedPayload.keyUuid))
-                    case let .keyGrant(keyGrantPayload):
-                        payload = .keyGrant(.init(kind: .keyGrant, keyUuid: keyGrantPayload.keyUuid, requestMessageUuid: keyGrantPayload.requestMessageUuid, senderDeviceId: keyGrantPayload.senderDeviceId, recipientDeviceId: keyGrantPayload.recipientDeviceId, content: keyGrantPayload.content))
-                    case let .keyReject(keyRejectPayload):
-                        payload = .keyReject(.init(kind: .keyReject, keyUuid: keyRejectPayload.keyUuid, requestMessageUuid: keyRejectPayload.requestMessageUuid, senderDeviceId: keyRejectPayload.senderDeviceId, recipientDeviceId: keyRejectPayload.recipientDeviceId))
-                    case let .keyRequest(keyRequestPayload):
-                        payload = .keyRequest(.init(kind: .keyRequest, keyUuid: keyRequestPayload.keyUuid, deviceId: keyRequestPayload.deviceId, deviceName: keyRequestPayload.deviceName, publicKey: keyRequestPayload.publicKey))
-                    case let .markdown(markdownPayload):
-                        payload = .markdown(.init(kind: .markdown, content: markdownPayload.content))
-                    case .undefined:
-                        payload = .undefined
-                    }
-                    message.payload = payload
-                    message.reactions = newMessageResponseData.reactions
-                } else {
-                    let streamUuid = newMessageResponseData.streamUuid
-                    let streamFetchDescriptor = FetchDescriptor<StreamData>(predicate: #Predicate{ stream in
-                        stream.uuid == streamUuid
-                    })
-                    let streams = try userProfile.context.fetch(streamFetchDescriptor)
-                    let stream = streams.first
-
-                    let topicUuid = newMessageResponseData.topicUuid
-                    let topicFetchDescriptor = FetchDescriptor<TopicData>(predicate: #Predicate{ topic in
-                        topic.uuid == topicUuid
-                    })
-                    let topic = try userProfile.context.fetch(topicFetchDescriptor).first
-
-                    let userUuid = newMessageResponseData.authorUuid
-                    let userFetchDescriptor = FetchDescriptor<UserData>(predicate: #Predicate{ user in
-                        user.uuid == userUuid
-                    })
-                    let users = try userProfile.context.fetch(userFetchDescriptor)
-                    let author = users.first
-
-                    if let stream, let topic, let author {
-                        let newMessage = ReferenceMessageData(with: newMessageResponseData, stream: stream, topic: topic, author: author)
-                        userProfile.context.insert(newMessage)
-                    }
-                }
+                addReferenceMessage(with: newMessageResponseData)
             }
 
             for newStreamBindingResponseData in initialData.streamBindings {
@@ -480,9 +430,67 @@ final class EventHandler {
                 }
             }
 
-
             try userProfile.context.save()
             start()
+        } catch {
+            print(error)
+        }
+    }
+
+    func addReferenceMessage(with newMessageResponseData: MessageResponseData) {
+        let messageUuid = newMessageResponseData.uuid
+        let messageFetchDescriptor = FetchDescriptor<ReferenceMessageData>(predicate: #Predicate{ message in
+            message.uuid == messageUuid
+        })
+        do {
+            let messages = try userProfile.context.fetch(messageFetchDescriptor)
+            let message = messages.first
+            if let message {
+                let payload: MessagePayload
+                switch newMessageResponseData.payload {
+                case let .e2ee(e2eePayload):
+                    payload = .e2ee(.init(kind: .e2ee, content: e2eePayload.content, keyUuid: e2eePayload.keyUuid))
+                case let .keyAnnounced(keyAnnouncedPayload):
+                    payload = .keyAnnounced(.init(kind: .keyAnnounced, keyUuid: keyAnnouncedPayload.keyUuid))
+                case let .keyGrant(keyGrantPayload):
+                    payload = .keyGrant(.init(kind: .keyGrant, keyUuid: keyGrantPayload.keyUuid, requestMessageUuid: keyGrantPayload.requestMessageUuid, senderDeviceId: keyGrantPayload.senderDeviceId, recipientDeviceId: keyGrantPayload.recipientDeviceId, content: keyGrantPayload.content))
+                case let .keyReject(keyRejectPayload):
+                    payload = .keyReject(.init(kind: .keyReject, keyUuid: keyRejectPayload.keyUuid, requestMessageUuid: keyRejectPayload.requestMessageUuid, senderDeviceId: keyRejectPayload.senderDeviceId, recipientDeviceId: keyRejectPayload.recipientDeviceId))
+                case let .keyRequest(keyRequestPayload):
+                    payload = .keyRequest(.init(kind: .keyRequest, keyUuid: keyRequestPayload.keyUuid, deviceId: keyRequestPayload.deviceId, deviceName: keyRequestPayload.deviceName, publicKey: keyRequestPayload.publicKey))
+                case let .markdown(markdownPayload):
+                    payload = .markdown(.init(kind: .markdown, content: markdownPayload.content))
+                case .undefined:
+                    payload = .undefined
+                }
+                message.payload = payload
+                message.reactions = newMessageResponseData.reactions
+            } else {
+                let streamUuid = newMessageResponseData.streamUuid
+                let streamFetchDescriptor = FetchDescriptor<StreamData>(predicate: #Predicate{ stream in
+                    stream.uuid == streamUuid
+                })
+                let streams = try userProfile.context.fetch(streamFetchDescriptor)
+                let stream = streams.first
+
+                let topicUuid = newMessageResponseData.topicUuid
+                let topicFetchDescriptor = FetchDescriptor<TopicData>(predicate: #Predicate{ topic in
+                    topic.uuid == topicUuid
+                })
+                let topic = try userProfile.context.fetch(topicFetchDescriptor).first
+
+                let userUuid = newMessageResponseData.authorUuid
+                let userFetchDescriptor = FetchDescriptor<UserData>(predicate: #Predicate{ user in
+                    user.uuid == userUuid
+                })
+                let users = try userProfile.context.fetch(userFetchDescriptor)
+                let author = users.first
+
+                if let stream, let topic, let author {
+                    let newMessage = ReferenceMessageData(with: newMessageResponseData, stream: stream, topic: topic, author: author)
+                    userProfile.context.insert(newMessage)
+                }
+            }
         } catch {
             print(error)
         }
@@ -533,31 +541,63 @@ final class EventHandler {
         try? userProfile.context.save()
     }
 
+    func processFolder(_ folderResponseData: FolderResponseData) {
+        let folderUuid = folderResponseData.uuid
+        let folderFetchDescriptor = FetchDescriptor<FolderData>(predicate: #Predicate{ folder in
+            folder.uuid == folderUuid
+        })
+        let folders = try? userProfile.context.fetch(folderFetchDescriptor)
+        let folder = folders?.first
+        if let folder {
+            updateFolder(folder, with: folderResponseData)
+        } else {
+            addFolder(folderResponseData)
+        }
+    }
+
     func addFolder(_ folderResponseData: FolderResponseData) {
         let folderData = FolderData(with: folderResponseData)
         userProfile.context.insert(folderData)
-        if let folderItemsResponseData = folderResponseData.folderItems {
-            let folderItemDataArray = folderItemsResponseData.compactMap { folderItemResponseData in
-                let streamUuid = folderItemResponseData.streamUuid
-                let streamFetchDescriptor = FetchDescriptor<StreamData>(predicate: #Predicate{ stream in
-                    stream.uuid == streamUuid
-                })
-                let streams = try? userProfile.context.fetch(streamFetchDescriptor)
-                let stream = streams?.first
-                if let stream {
-                    return FolderItemData(with: folderItemResponseData, stream: stream, folder: folderData)
-                } else {
-                    return nil
-                }
-            }
-            for folderItemData in folderItemDataArray {
-                userProfile.context.insert(folderItemData)
+        if let folderItems = folderResponseData.folderItems {
+            for folderItem in folderItems {
+                processFolderItem(folderItem, for: folderData)
             }
         }
     }
 
-    func updateFolder(_ folderResponseData: FolderResponseData) {
-        addFolder(folderResponseData)
+    func updateFolder(_ folderData: FolderData, with folderResponseData: FolderResponseData) {
+        folderData.unreadCount = folderResponseData.unreadCount
+    }
+
+    func processFolderItem(_ folderItemResponseData: FolderItem, for folder: FolderData) {
+        let folderItemUuid = folderItemResponseData.uuid
+        let folderItemFetchDescriptor = FetchDescriptor<FolderItemData>(predicate: #Predicate{ folderItem in
+            folderItem.uuid == folderItemUuid
+        })
+        let folderItems = try? userProfile.context.fetch(folderItemFetchDescriptor)
+        let folderItem = folderItems?.first
+        if let folderItem {
+            updateFolderItem(folderItem, with: folderItemResponseData)
+        } else {
+            addFolderItem(folderItemResponseData, to: folder)
+        }
+    }
+
+    func addFolderItem(_ folderItemResponseData: FolderItem, to folder: FolderData) {
+        let streamUuid = folderItemResponseData.streamUuid
+        let streamFetchDescriptor = FetchDescriptor<StreamData>(predicate: #Predicate{ stream in
+            stream.uuid == streamUuid
+        })
+        let streams = try? userProfile.context.fetch(streamFetchDescriptor)
+        let stream = streams?.first
+        if let stream {
+            let folderItemData = FolderItemData(with: folderItemResponseData, stream: stream, folder: folder)
+            userProfile.context.insert(folderItemData)
+        }
+    }
+
+    func updateFolderItem(_ folderItemData: FolderItemData, with folderItemResponseData: FolderItem) {
+        folderItemData.unreadCount = folderItemResponseData.unreadCount
     }
 
     func setInitialStreams(_ streams: [StreamResponseData]) {
@@ -625,40 +665,6 @@ final class EventHandler {
         }
     }
 
-    func setInitialMessages(_ messages: [MessageResponseData]) {
-        for message in messages {
-            setInitialMessage(message)
-        }
-    }
-
-    func setInitialMessage(_ message: MessageResponseData) {
-        let streamUuid = message.streamUuid
-        let streamFetchDescriptor = FetchDescriptor<StreamData>(predicate: #Predicate{ stream in
-            stream.uuid == streamUuid
-        })
-        let streams = try? userProfile.context.fetch(streamFetchDescriptor)
-        let stream = streams?.first
-        let topicUuid = message.topicUuid
-        let topicFetchDescriptor = FetchDescriptor<TopicData>(predicate: #Predicate{ topic in
-            topic.uuid == topicUuid
-        })
-        let topic = try? userProfile.context.fetch(topicFetchDescriptor).first
-        if let stream, let topic {
-            let message = MessageData(with: message, stream: stream, topic: topic)
-            let messageAuthorUuid = message.authorUuid
-            let authorFetchDescriptor = FetchDescriptor<UserData>(predicate: #Predicate{ user in
-                user.uuid == messageAuthorUuid
-            })
-            let authors = try? userProfile.context.fetch(authorFetchDescriptor)
-            let author = authors?.first
-            message.author = author
-
-            userProfile.context.insert(message)
-
-
-            try? userProfile.context.save()
-        }
-    }
     func addDraft(_ draftResponseData: DraftResponseData) {
         let streamUuid = draftResponseData.streamUuid
         let streamFetchDescriptor = FetchDescriptor<StreamData>(predicate: #Predicate{ stream in
@@ -857,21 +863,53 @@ final class EventHandler {
     }
 
     func addMessage(_ messageResponseData: MessageResponseData, streamData: StreamData, topicData: TopicData) {
-        let messageAuthorUuid = messageResponseData.authorUuid
-        let authorFetchDescriptor = FetchDescriptor<UserData>(predicate: #Predicate{ user in
-            user.uuid == messageAuthorUuid
-        })
-        let authors = try? userProfile.context.fetch(authorFetchDescriptor)
-        let author = authors?.first
-        let messageData = MessageData(with: messageResponseData, stream: streamData, topic: topicData)
+        do {
+            let userUuid = messageResponseData.authorUuid
+            let userFetchDescriptor = FetchDescriptor<UserData>(predicate: #Predicate{ user in
+                user.uuid == userUuid
+            })
+            let users = try userProfile.context.fetch(userFetchDescriptor)
+            let author = users.first
+            let messageUuid = messageResponseData.uuid
+            let messageFetchDescriptor = FetchDescriptor<MessageData>(predicate: #Predicate{ message in
+                message.uuid == messageUuid
+            })
+            let messages = try userProfile.context.fetch(messageFetchDescriptor)
+            let message = messages.first
+            if let message {
+                let payload: MessagePayload
+                switch messageResponseData.payload {
+                case let .e2ee(e2eePayload):
+                    payload = .e2ee(.init(kind: .e2ee, content: e2eePayload.content, keyUuid: e2eePayload.keyUuid))
+                case let .keyAnnounced(keyAnnouncedPayload):
+                    payload = .keyAnnounced(.init(kind: .keyAnnounced, keyUuid: keyAnnouncedPayload.keyUuid))
+                case let .keyGrant(keyGrantPayload):
+                    payload = .keyGrant(.init(kind: .keyGrant, keyUuid: keyGrantPayload.keyUuid, requestMessageUuid: keyGrantPayload.requestMessageUuid, senderDeviceId: keyGrantPayload.senderDeviceId, recipientDeviceId: keyGrantPayload.recipientDeviceId, content: keyGrantPayload.content))
+                case let .keyReject(keyRejectPayload):
+                    payload = .keyReject(.init(kind: .keyReject, keyUuid: keyRejectPayload.keyUuid, requestMessageUuid: keyRejectPayload.requestMessageUuid, senderDeviceId: keyRejectPayload.senderDeviceId, recipientDeviceId: keyRejectPayload.recipientDeviceId))
+                case let .keyRequest(keyRequestPayload):
+                    payload = .keyRequest(.init(kind: .keyRequest, keyUuid: keyRequestPayload.keyUuid, deviceId: keyRequestPayload.deviceId, deviceName: keyRequestPayload.deviceName, publicKey: keyRequestPayload.publicKey))
+                case let .markdown(markdownPayload):
+                    payload = .markdown(.init(kind: .markdown, content: markdownPayload.content))
+                case .undefined:
+                    payload = .undefined
+                }
+                message.payload = payload
+                message.author = author
+                message.reactions = messageResponseData.reactions
+            } else {
 
-        messageData.author = author
-
-        userProfile.context.insert(messageData)
-
-
-        try? userProfile.context.save()
+                if let author {
+                    let newMessage = MessageData(with: messageResponseData, stream: streamData, topic: topicData, author: author)
+                    userProfile.context.insert(newMessage)
+                }
+            }
+        } catch {
+            print(error)
+        }
     }
+
+    
 
     func addMessage(_ messageResponseData: MessageResponseData) {
         let streamUuid = messageResponseData.streamUuid
@@ -886,12 +924,7 @@ final class EventHandler {
         })
         let topic = try? userProfile.context.fetch(topicFetchDescriptor).first
         if let stream, let topic {
-            let messageData = MessageData(with: messageResponseData, stream: stream, topic: topic)
-
-            userProfile.context.insert(messageData)
-
-
-            try? userProfile.context.save()
+            addMessage(messageResponseData, streamData: stream, topicData: topic)
         }
     }
 
@@ -950,6 +983,8 @@ final class EventHandler {
             didReceiveTopicEvent(eventData: eventData, action: event.action)
         case .user:
             didReceiveUserEvent(eventData: eventData, action: event.action)
+        case .folder:
+            didReceiveFolderEvent(eventData: eventData, action: event.action)
         default:
             break
         }
@@ -960,10 +995,23 @@ final class EventHandler {
         case .updated:
             if let message = try? payload(MessageResponseData.self, data: eventData) {
                 updateMessage(message)
+                addReferenceMessage(with: message)
             }
         case .created:
             if let message = try? payload(MessageResponseData.self, data: eventData) {
                 addMessage(message)
+                addReferenceMessage(with: message)
+            }
+        case .deleted:
+            break
+        }
+    }
+
+    func didReceiveFolderEvent(eventData: Data, action: ReceivedEventAction) {
+        switch action {
+        case .updated, .created:
+            if let folder = try? payload(FolderResponseData.self, data: eventData) {
+                processFolder(folder)
             }
         case .deleted:
             break

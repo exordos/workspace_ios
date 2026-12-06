@@ -38,6 +38,7 @@ struct StreamResponseData: Decodable, Identifiable, Hashable {
     let defaultTopicUuid: String?
     var notificationMode: String
     var role: String
+    var avatar: String?
 
     var id: String {
         return uuid
@@ -59,5 +60,6 @@ struct StreamResponseData: Decodable, Identifiable, Hashable {
         case defaultTopicUuid = "default_topic_uuid"
         case notificationMode = "notification_mode"
         case role
+        case avatar
     }
 }
