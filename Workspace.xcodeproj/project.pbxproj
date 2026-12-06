@@ -10,6 +10,7 @@
 		BE26BE0A30AE463B00CC98A9 /* EmojiData in Frameworks */ = {isa = PBXBuildFile; productRef = BE26BE0930AE463B00CC98A9 /* EmojiData */; };
 		BE2D5B1C30BF51CF003E5B14 /* SDWebImageSwiftUI in Frameworks */ = {isa = PBXBuildFile; productRef = BE2D5B1B30BF51CF003E5B14 /* SDWebImageSwiftUI */; };
 		BE2D5B2A30BF6421003E5B14 /* SDWebImageWebPCoder in Frameworks */ = {isa = PBXBuildFile; productRef = BE2D5B2930BF6421003E5B14 /* SDWebImageWebPCoder */; };
+		BEA9DD0030C56C8C00AEC710 /* DecryptNotificationService.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = BEA9DCF930C56C8C00AEC710 /* DecryptNotificationService.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		BEECD2C42FD89B1E00A11A29 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = BEECD2C32FD89B1E00A11A29 /* FirebaseCore */; };
 		BEECD2C62FD89B1E00A11A29 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = BEECD2C52FD89B1E00A11A29 /* FirebaseCrashlytics */; };
 		BEECD2C82FD89B1E00A11A29 /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = BEECD2C72FD89B1E00A11A29 /* FirebaseMessaging */; };
@@ -18,6 +19,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		BEA9DCFE30C56C8C00AEC710 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = BEE741862F47AAEC00137C3A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = BEA9DCF830C56C8C00AEC710;
+			remoteInfo = DecryptNotificationService;
+		};
 		BEE7419E2F47AAEE00137C3A /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = BEE741862F47AAEC00137C3A /* Project object */;
@@ -34,13 +42,44 @@
 		};
 /* End PBXContainerItemProxy section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+		BEA9DD0530C56C8C00AEC710 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				BEA9DD0030C56C8C00AEC710 /* DecryptNotificationService.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		BEA9DCF930C56C8C00AEC710 /* DecryptNotificationService.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DecryptNotificationService.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		BEE7418E2F47AAEC00137C3A /* Workspace.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Workspace.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		BEE7419D2F47AAEE00137C3A /* WorkspaceTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = WorkspaceTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		BEE741A72F47AAEE00137C3A /* WorkspaceUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = WorkspaceUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		BEA9DD0430C56C8C00AEC710 /* Exceptions for "DecryptNotificationService" folder in "DecryptNotificationService" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = BEA9DCF830C56C8C00AEC710 /* DecryptNotificationService */;
+		};
+		BEA9DD0730C56E3900AEC710 /* Exceptions for "Workspace" folder in "DecryptNotificationService" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				KeychainItem.swift,
+				KeychainService.swift,
+				Localizable.xcstrings,
+			);
+			target = BEA9DCF830C56C8C00AEC710 /* DecryptNotificationService */;
+		};
 		BEECD2CD2FD92D1E00A11A29 /* Exceptions for "Workspace" folder in "Workspace" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -51,10 +90,19 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		BEA9DCFA30C56C8C00AEC710 /* DecryptNotificationService */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				BEA9DD0430C56C8C00AEC710 /* Exceptions for "DecryptNotificationService" folder in "DecryptNotificationService" target */,
+			);
+			path = DecryptNotificationService;
+			sourceTree = "<group>";
+		};
 		BEE741902F47AAEC00137C3A /* Workspace */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				BEECD2CD2FD92D1E00A11A29 /* Exceptions for "Workspace" folder in "Workspace" target */,
+				BEA9DD0730C56E3900AEC710 /* Exceptions for "Workspace" folder in "DecryptNotificationService" target */,
 			);
 			path = Workspace;
 			sourceTree = "<group>";
@@ -72,6 +120,13 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		BEA9DCF630C56C8C00AEC710 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		BEE7418B2F47AAEC00137C3A /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -110,6 +165,7 @@
 				BEE741902F47AAEC00137C3A /* Workspace */,
 				BEE741A02F47AAEE00137C3A /* WorkspaceTests */,
 				BEE741AA2F47AAEE00137C3A /* WorkspaceUITests */,
+				BEA9DCFA30C56C8C00AEC710 /* DecryptNotificationService */,
 				BEFE76C62F79A57D002AA135 /* Frameworks */,
 				BEE7418F2F47AAEC00137C3A /* Products */,
 			);
@@ -121,6 +177,7 @@
 				BEE7418E2F47AAEC00137C3A /* Workspace.app */,
 				BEE7419D2F47AAEE00137C3A /* WorkspaceTests.xctest */,
 				BEE741A72F47AAEE00137C3A /* WorkspaceUITests.xctest */,
+				BEA9DCF930C56C8C00AEC710 /* DecryptNotificationService.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -135,6 +192,28 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		BEA9DCF830C56C8C00AEC710 /* DecryptNotificationService */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BEA9DD0130C56C8C00AEC710 /* Build configuration list for PBXNativeTarget "DecryptNotificationService" */;
+			buildPhases = (
+				BEA9DCF530C56C8C00AEC710 /* Sources */,
+				BEA9DCF630C56C8C00AEC710 /* Frameworks */,
+				BEA9DCF730C56C8C00AEC710 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				BEA9DCFA30C56C8C00AEC710 /* DecryptNotificationService */,
+			);
+			name = DecryptNotificationService;
+			packageProductDependencies = (
+			);
+			productName = DecryptNotificationService;
+			productReference = BEA9DCF930C56C8C00AEC710 /* DecryptNotificationService.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		BEE7418D2F47AAEC00137C3A /* Workspace */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = BEE741B12F47AAEF00137C3A /* Build configuration list for PBXNativeTarget "Workspace" */;
@@ -142,10 +221,12 @@
 				BEE7418A2F47AAEC00137C3A /* Sources */,
 				BEE7418B2F47AAEC00137C3A /* Frameworks */,
 				BEE7418C2F47AAEC00137C3A /* Resources */,
+				BEA9DD0530C56C8C00AEC710 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				BEA9DCFF30C56C8C00AEC710 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				BEE741902F47AAEC00137C3A /* Workspace */,
@@ -218,9 +299,12 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 2620;
+				LastSwiftUpdateCheck = 2720;
 				LastUpgradeCheck = 2620;
 				TargetAttributes = {
+					BEA9DCF830C56C8C00AEC710 = {
+						CreatedOnToolsVersion = 27.2;
+					};
 					BEE7418D2F47AAEC00137C3A = {
 						CreatedOnToolsVersion = 26.2;
 					};
@@ -261,11 +345,19 @@
 				BEE7418D2F47AAEC00137C3A /* Workspace */,
 				BEE7419C2F47AAEE00137C3A /* WorkspaceTests */,
 				BEE741A62F47AAEE00137C3A /* WorkspaceUITests */,
+				BEA9DCF830C56C8C00AEC710 /* DecryptNotificationService */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		BEA9DCF730C56C8C00AEC710 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		BEE7418C2F47AAEC00137C3A /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -290,6 +382,13 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		BEA9DCF530C56C8C00AEC710 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		BEE7418A2F47AAEC00137C3A /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -314,6 +413,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		BEA9DCFF30C56C8C00AEC710 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = BEA9DCF830C56C8C00AEC710 /* DecryptNotificationService */;
+			targetProxy = BEA9DCFE30C56C8C00AEC710 /* PBXContainerItemProxy */;
+		};
 		BEE7419F2F47AAEE00137C3A /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = BEE7418D2F47AAEC00137C3A /* Workspace */;
@@ -327,6 +431,67 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		BEA9DD0230C56C8C00AEC710 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = DecryptNotificationService/DecryptNotificationService.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 572L26ZP26;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = DecryptNotificationService/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = DecryptNotificationService;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 27.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.exordos.workspace.DecryptNotificationService;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		BEA9DD0330C56C8C00AEC710 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = DecryptNotificationService/DecryptNotificationService.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 572L26ZP26;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = DecryptNotificationService/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = DecryptNotificationService;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 27.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.exordos.workspace.DecryptNotificationService;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 		BEE741AF2F47AAEF00137C3A /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -387,7 +552,7 @@
 				ONLY_ACTIVE_ARCH = YES;
 				OTHER_SWIFT_FLAGS = "";
 				SDKROOT = iphoneos;
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) DEBUG";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
@@ -626,6 +791,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		BEA9DD0130C56C8C00AEC710 /* Build configuration list for PBXNativeTarget "DecryptNotificationService" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BEA9DD0230C56C8C00AEC710 /* Debug */,
+				BEA9DD0330C56C8C00AEC710 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		BEE741892F47AAEC00137C3A /* Build configuration list for PBXProject "Workspace" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

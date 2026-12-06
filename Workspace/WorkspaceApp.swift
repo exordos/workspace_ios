@@ -6,8 +6,10 @@
 
 import SwiftUI
 import SwiftData
+import CryptoKit
 import JitsiMeetSDK
 import FirebaseCore
+import UserNotifications
 
 @main
 struct WorkspaceApp: App {
@@ -129,7 +131,7 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
 
     func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any]) async -> UIBackgroundFetchResult {
 
-        print(userInfo)
         return UIBackgroundFetchResult.newData
     }
 }
+

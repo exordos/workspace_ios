@@ -15,7 +15,7 @@ enum KeychainError: Error {
 
 struct KeychainItem {
 
-    static let defaultService = "ru.genesiscorporation.Workspace"
+    static let defaultService = "com.exordos.workspace"
 
     let service: String
 
