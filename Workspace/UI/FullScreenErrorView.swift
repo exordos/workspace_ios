@@ -6,13 +6,13 @@
 
 import SwiftUI
 
-struct FullScreenErrorViewModel {
+struct ScreenErrorViewModel {
     let actionToRepeat: () -> Void
 }
 
 struct FullScreenErrorView: View {
 
-    let viewModel: FullScreenErrorViewModel
+    let viewModel: ScreenErrorViewModel
 
     var body: some View {
         VStack {
@@ -36,21 +36,30 @@ struct FullScreenErrorView: View {
 
 struct FullScreenErrorViewModifier: ViewModifier {
 
-    @Binding var errorViewModel: FullScreenErrorViewModel?
+    @Binding var errorViewModel: ScreenErrorViewModel?
+    let isFull: Bool
 
     func body(content: Content) -> some View {
         ZStack {
             content
             if let errorViewModel = errorViewModel {
-                FullScreenErrorView(viewModel: errorViewModel)
-                    .padding(.horizontal, 12.0)
+                if isFull {
+                    FullScreenErrorView(viewModel: errorViewModel)
+                        .padding(.horizontal, 12.0)
+                } else {
+                    VStack {
+                        PartialErrorView(viewModel: errorViewModel)
+                            .padding(12.0)
+                        Spacer()
+                    }
+                }
             }
         }
     }
 }
 
 extension View {
-    func fullScreenError(errorViewModel: Binding<FullScreenErrorViewModel?>) -> some View {
-        modifier(FullScreenErrorViewModifier(errorViewModel: errorViewModel))
+    func screenError(errorViewModel: Binding<ScreenErrorViewModel?>, isFull: Bool = false) -> some View {
+        modifier(FullScreenErrorViewModifier(errorViewModel: errorViewModel, isFull: isFull))
     }
 }

@@ -21,7 +21,7 @@ class MessageData: Hashable, Identifiable {
     var stream: StreamData?
     var topic: TopicData?
 
-    init(with messageResonseData: MessageResponseData, stream: StreamData, topic: TopicData) {
+    init(with messageResonseData: MessageResponseData, stream: StreamData, topic: TopicData, author: UserData) {
         self.uuid = messageResonseData.uuid
         self.updatedAt = messageResonseData.updatedAt
         self.createdAt = messageResonseData.createdAt
