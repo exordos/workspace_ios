@@ -38,7 +38,7 @@ final class ChatViewModel: ObservableObject {
     @Published var streams: [StreamResponseData] = []
     @Published var editingMessage: MessageData?
     @Published var editingMessageBackupText: String?
-    @Published var qoutedMessages: [QuotedMessage] = []
+    @Published var quotedMessages: [QuotedMessage] = []
     @Published var selectedQuotedMessage: QuotedMessage?
     private(set) var onInfoButtonTap: () -> Void
     private(set) var onUserTap: (String) -> Void
@@ -76,17 +76,17 @@ final class ChatViewModel: ObservableObject {
     func onEditMessageTapped(_ messageToEdit: MessageData) {
         editingMessage = messageToEdit
         inputText = messageContent(from: MessageUIO(with: messageToEdit)) ?? ""
-        qoutedMessages.removeAll()
+        quotedMessages.removeAll()
     }
 
     func onInitialQuoteMessageTapped(_ quotedMessage: MessageData) {
         editingMessage = nil
         editingMessageBackupText = nil
-        qoutedMessages = [.init(message: .init(with: quotedMessage), text: "")]
+        quotedMessages = [.init(message: .init(with: quotedMessage), text: "")]
     }
 
     func onAddQuoteMessageTapped(_ quotedMessage: MessageData) {
-        qoutedMessages.append(.init(message: .init(with: quotedMessage), text: ""))
+        quotedMessages.append(.init(message: .init(with: quotedMessage), text: ""))
     }
 
     func onSendButtonTapped(with currentStream: StreamData?) async {
@@ -126,6 +126,7 @@ final class ChatViewModel: ObservableObject {
     }
 
     func sendNewMessage(with currentStream: StreamData?) async {
+        var textToSend = ""
         if let image {
             let imageData = try? imageData(
                         from: image,
@@ -134,21 +135,21 @@ final class ChatViewModel: ObservableObject {
             )
             if let imageData {
                 let imageUploadResponse = try? await apiClient.uploadFile(for: UploadFileRequest(), data: imageData, filename: "file", mimeType: "image/jpeg", streamUuid: model.streamUuid)
-                var messageText = ""
-                if !inputText.isEmpty {
-                    messageText += "\(inputText)\r\n"
-                }
                 if let imageUploadResponse {
-                    messageText += "![\(imageUploadResponse.name)](urn:image:\(imageUploadResponse.uuid))\n\n"
+                    textToSend += "![\(imageUploadResponse.name)](urn:image:\(imageUploadResponse.uuid))\n\n"
                 }
-                sendMessage(with: messageText, currentStream: currentStream)
-                inputText = ""
             }
-        } else if !inputText.isEmpty {
-            sendMessage(with: inputText, currentStream: currentStream)
-            inputText = ""
-            image = nil
         }
+        if quotedMessages.isEmpty {
+            textToSend += inputText
+        } else {
+            for quotedMessage in quotedMessages {
+                textToSend += "[\(quotedMessage.message.authorName ?? "Пользователь")](urn:quote:\(quotedMessage.message.uuid))\n\n\(quotedMessage.text)"
+            }
+        }
+        sendMessage(with: textToSend, currentStream: currentStream)
+        inputText = ""
+        image = nil
     }
 
     func sendMessage(with text: String, currentStream: StreamData?) {

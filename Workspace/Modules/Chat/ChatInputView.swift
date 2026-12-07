@@ -34,14 +34,14 @@ struct ChatInputView: View {
                     .background(Color.messageOwnSelectedBg)
                     .referenced()
                 }
-            } else if !viewModel.qoutedMessages.isEmpty {
-                if viewModel.qoutedMessages.count == 1, let qoutedMessage = viewModel.qoutedMessages.first, let messageContent = viewModel.messageContent(from: qoutedMessage.message) {
+            } else if !viewModel.quotedMessages.isEmpty {
+                if viewModel.quotedMessages.count == 1, let quotedMessage = viewModel.quotedMessages.first, let messageContent = viewModel.messageContent(from: quotedMessage.message) {
                     VStack(alignment: .leading) {
                         Text("Цитируемое сообщение")
                             .foregroundStyle(Color.indicatorOrange)
                             .font(.system(size: 12.0))
                             .lineLimit(1)
-                        TextMessageContent(viewModel: viewModel, content: messageContent, author: nil, isOwn: true, initialMessageCreatedAt: qoutedMessage.message.createdAt)
+                        TextMessageContent(viewModel: viewModel, content: messageContent, author: nil, isOwn: true, initialMessageCreatedAt: quotedMessage.message.createdAt)
                     }
                     .padding(8.0)
                     .background(Color.messageOwnSelectedBg)
