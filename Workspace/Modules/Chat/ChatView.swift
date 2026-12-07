@@ -57,56 +57,20 @@ struct ChatView: View {
                                     .contextMenu(
                                         ContextMenu {
                                             ControlGroup {
-                                                Button {
-
-                                                } label: {
-                                                    Text("👍")
-                                                }
-                                                Button {
-
-                                                } label: {
-                                                    Text("😀")
-                                                }
-                                                Button {
-
-                                                } label: {
-                                                    Text("❤️")
-                                                }
+                                                AddReactionButton(emoji: "👍", messageUuid: message.uuid, onTap: viewModel.didTapAddReaction)
+                                                AddReactionButton(emoji: "😀", messageUuid: message.uuid, onTap: viewModel.didTapAddReaction)
+                                                AddReactionButton(emoji: "❤️", messageUuid: message.uuid, onTap: viewModel.didTapAddReaction)
                                             }
                                             Menu("Добавить реакцию") {
                                                 ControlGroup {
-                                                    Button {
-
-                                                    } label: {
-                                                        Text("✍️")
-                                                    }
-                                                    Button {
-
-                                                    } label: {
-                                                        Text("🫡")
-                                                    }
-                                                    Button {
-
-                                                    } label: {
-                                                        Text("😬")
-                                                    }
+                                                    AddReactionButton(emoji: "✍️", messageUuid: message.uuid, onTap: viewModel.didTapAddReaction)
+                                                    AddReactionButton(emoji: "🫡", messageUuid: message.uuid, onTap: viewModel.didTapAddReaction)
+                                                    AddReactionButton(emoji: "😬", messageUuid: message.uuid, onTap: viewModel.didTapAddReaction)
                                                 }
                                                 ControlGroup {
-                                                    Button {
-
-                                                    } label: {
-                                                        Text("🙏")
-                                                    }
-                                                    Button {
-
-                                                    } label: {
-                                                        Text("✋")
-                                                    }
-                                                    Button {
-
-                                                    } label: {
-                                                        Text("😅")
-                                                    }
+                                                    AddReactionButton(emoji: "🙏", messageUuid: message.uuid, onTap: viewModel.didTapAddReaction)
+                                                    AddReactionButton(emoji: "✋", messageUuid: message.uuid, onTap: viewModel.didTapAddReaction)
+                                                    AddReactionButton(emoji: "😅", messageUuid: message.uuid, onTap: viewModel.didTapAddReaction)
                                                 }
                                             }
                                             Button {
@@ -142,7 +106,7 @@ struct ChatView: View {
                 }
                 .padding(12.0)
             } else {
-                ChatInputView(viewModel: viewModel, typedMessage: $viewModel.message, image: $viewModel.image, onSend: {
+                ChatInputView(viewModel: viewModel, typedMessage: $viewModel.inputText, image: $viewModel.image, onSend: {
                     Task {
                         await viewModel.onSendButtonTapped(with: currentStreamArray.first)
                     }
@@ -173,6 +137,20 @@ struct ChatView: View {
         }
         .onAppear {
             viewModel.onAppear(shouldLoadMessages: true)
+        }
+    }
+}
+
+struct AddReactionButton: View {
+    let emoji: String
+    let messageUuid: String
+    let onTap: (String, String) -> Void
+
+    var body: some View {
+        Button {
+            onTap(emoji, messageUuid)
+        } label: {
+            Text(emoji)
         }
     }
 }

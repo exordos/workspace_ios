@@ -43,3 +43,7 @@ struct MessageReactionResponseData: Decodable {
         case messageUuid = "message_uuid"
     }
 }
+
+struct DeleteMessageReactionData: Decodable {
+    let uuid: String
+}

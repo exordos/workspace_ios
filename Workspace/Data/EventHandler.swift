@@ -335,50 +335,7 @@ final class EventHandler {
             }
 
             for folderResponseData in initialData.folders {
-                let folderUuid = folderResponseData.uuid
-                let folderFetchDescriptor = FetchDescriptor<FolderData>(predicate: #Predicate{ folder in
-                    folder.uuid == folderUuid
-                })
-                let folders = try userProfile.context.fetch(folderFetchDescriptor)
-                let folder = folders.first
-                if let folder {
-                    folder.unreadCount = folderResponseData.unreadCount
-                } else {
-                    let newFolderData = FolderData(with: folderResponseData)
-                    userProfile.context.insert(newFolderData)
-                }
-                if let folderItemsResponseData = folderResponseData.folderItems {
-                    for newFolderItemResponseData in folderItemsResponseData {
-                        let folderItemUuid = newFolderItemResponseData.uuid
-                        let folderItemFetchDescriptor = FetchDescriptor<FolderItemData>(predicate: #Predicate{ folderItem in
-                            folderItem.uuid == folderItemUuid
-                        })
-                        let folderItems = try userProfile.context.fetch(folderItemFetchDescriptor)
-                        let folderItem = folderItems.first
-                        if let folderItem {
-                            folderItem.unreadCount = newFolderItemResponseData.unreadCount
-                        } else {
-                            let folderUuid = folderResponseData.uuid
-                            let folderFetchDescriptor = FetchDescriptor<FolderData>(predicate: #Predicate{ folder in
-                                folder.uuid == folderUuid
-                            })
-                            let folders = try userProfile.context.fetch(folderFetchDescriptor)
-                            let folder = folders.first
-
-                            let streamUuid = newFolderItemResponseData.streamUuid
-                            let streamFetchDescriptor = FetchDescriptor<StreamData>(predicate: #Predicate{ stream in
-                                stream.uuid == streamUuid
-                            })
-                            let streams = try userProfile.context.fetch(streamFetchDescriptor)
-                            let stream = streams.first
-
-                            if let folder, let stream {
-                                let newFolderItemData = FolderItemData(with: newFolderItemResponseData, stream: stream, folder: folder)
-                                userProfile.context.insert(newFolderItemData)
-                            }
-                        }
-                    }
-                }
+                processFolder(folderResponseData)
             }
 
             for newDraftResponseData in initialData.drafts {
@@ -510,7 +467,7 @@ final class EventHandler {
         }
     }
 
-    func deleteMessageReaction(_ messageReaction: MessageReactionResponseData) {
+    func deleteMessageReaction(_ messageReaction: DeleteMessageReactionData) {
         let messageReactionUuid = messageReaction.uuid
         let messageReactionFetchDescriptor = FetchDescriptor<MessageReactionData>(predicate: #Predicate{ messageReaction in
             messageReaction.uuid == messageReactionUuid
@@ -567,6 +524,11 @@ final class EventHandler {
 
     func updateFolder(_ folderData: FolderData, with folderResponseData: FolderResponseData) {
         folderData.unreadCount = folderResponseData.unreadCount
+        if let folderItems = folderResponseData.folderItems {
+            for folderItem in folderItems {
+                processFolderItem(folderItem, for: folderData)
+            }
+        }
     }
 
     func processFolderItem(_ folderItemResponseData: FolderItem, for folder: FolderData) {
@@ -898,7 +860,6 @@ final class EventHandler {
                 message.author = author
                 message.reactions = messageResponseData.reactions
             } else {
-
                 if let author {
                     let newMessage = MessageData(with: messageResponseData, stream: streamData, topic: topicData, author: author)
                     userProfile.context.insert(newMessage)
@@ -985,8 +946,8 @@ final class EventHandler {
             didReceiveUserEvent(eventData: eventData, action: event.action)
         case .folder:
             didReceiveFolderEvent(eventData: eventData, action: event.action)
-        default:
-            break
+        case .messageReaction:
+            didReceiveMessageReactionEvent(eventData: eventData, action: event.action)
         }
     }
 
@@ -1003,6 +964,21 @@ final class EventHandler {
                 addReferenceMessage(with: message)
             }
         case .deleted:
+            break
+        }
+    }
+
+    func didReceiveMessageReactionEvent(eventData: Data, action: ReceivedEventAction) {
+        switch action {
+        case .created:
+            if let messageReaction = try? payload(MessageReactionResponseData.self, data: eventData) {
+                addMessageReaction(messageReaction)
+            }
+        case .deleted:
+            if let messageReactionToDelete = try? payload(DeleteMessageReactionData.self, data: eventData) {
+                deleteMessageReaction(messageReactionToDelete)
+            }
+        default:
             break
         }
     }

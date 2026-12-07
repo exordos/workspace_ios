@@ -77,8 +77,4 @@ class ReferenceMessageData: Hashable, Identifiable {
         self.topic = topic
         self.author = author
     }
-
-    var messageData: MessageData {
-        return MessageData(from: self)
-    }
 }

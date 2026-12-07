@@ -48,6 +48,7 @@ class MessageData: Hashable, Identifiable {
         self.payload = payload
         self.stream = stream
         self.topic = topic
+        self.author = author
     }
 
     init(from referenceMessage: ReferenceMessageData) {
