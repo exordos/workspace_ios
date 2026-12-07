@@ -90,28 +90,10 @@ final class ChatViewModel: ObservableObject {
     }
 
     func onSendButtonTapped(with currentStream: StreamData?) async {
-        if let image {
-            let imageData = try? imageData(
-                        from: image,
-                        renderSize: CGSize(width: 1024, height: 1024),
-                        jpegQuality: 0.85
-            )
-            if let imageData {
-                let imageUploadResponse = try? await apiClient.uploadFile(for: UploadFileRequest(), data: imageData, filename: "file", mimeType: "image/jpeg", streamUuid: model.streamUuid)
-                var messageText = ""
-                if !inputText.isEmpty {
-                    messageText += "\(inputText)\r\n"
-                }
-                if let imageUploadResponse {
-                    messageText += "![\(imageUploadResponse.name)](urn:image:\(imageUploadResponse.uuid))\n\n"
-                }
-                sendMessage(with: messageText, currentStream: currentStream)
-                inputText = ""
-            }
-        } else if !inputText.isEmpty {
-            sendMessage(with: inputText, currentStream: currentStream)
-            inputText = ""
-            image = nil
+        if let editingMessage {
+            await editMessage(editingMessage, currentStream: currentStream)
+        } else {
+            await sendNewMessage(with: currentStream)
         }
     }
 
@@ -123,6 +105,8 @@ final class ChatViewModel: ObservableObject {
         } else {
             editMessage(messageId: editedMessage.uuid, with: .markdown(.init(kind: .markdown, content: inputText)))
         }
+        editingMessage = nil
+        editingMessageBackupText = nil
     }
 
     func sendNewMessage(with currentStream: StreamData?) async {
@@ -150,6 +134,7 @@ final class ChatViewModel: ObservableObject {
         sendMessage(with: textToSend, currentStream: currentStream)
         inputText = ""
         image = nil
+        quotedMessages.removeAll()
     }
 
     func sendMessage(with text: String, currentStream: StreamData?) {
