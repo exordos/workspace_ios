@@ -131,7 +131,9 @@ final class ChatViewModel: ObservableObject {
                 textToSend += "[\(quotedMessage.message.authorName ?? "Пользователь")](urn:quote:\(quotedMessage.message.uuid))\n\n\(quotedMessage.text)"
             }
         }
-        sendMessage(with: textToSend, currentStream: currentStream)
+        if !textToSend.isEmpty {
+            sendMessage(with: textToSend, currentStream: currentStream)
+        }
         inputText = ""
         image = nil
         quotedMessages.removeAll()
