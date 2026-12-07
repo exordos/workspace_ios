@@ -28,7 +28,7 @@ struct ChatInputView: View {
                             .foregroundStyle(Color.indicatorOrange)
                             .font(.system(size: 12.0))
                             .lineLimit(1)
-                        TextMessageContent(viewModel: viewModel, content: messageContent, author: nil, isOwn: true)
+                        TextMessageContent(viewModel: viewModel, content: messageContent, author: nil, isOwn: true, initialMessageCreatedAt: messageUIO.createdAt)
                     }
                     .padding(8.0)
                     .background(Color.messageOwnSelectedBg)
@@ -41,7 +41,7 @@ struct ChatInputView: View {
                             .foregroundStyle(Color.indicatorOrange)
                             .font(.system(size: 12.0))
                             .lineLimit(1)
-                        TextMessageContent(viewModel: viewModel, content: messageContent, author: nil, isOwn: true)
+                        TextMessageContent(viewModel: viewModel, content: messageContent, author: nil, isOwn: true, initialMessageCreatedAt: qoutedMessage.message.createdAt)
                     }
                     .padding(8.0)
                     .background(Color.messageOwnSelectedBg)

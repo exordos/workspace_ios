@@ -106,7 +106,7 @@ struct ChatView: View {
                 }
                 .padding(12.0)
             } else {
-                ChatInputView(viewModel: viewModel, typedMessage: $viewModel.message, image: $viewModel.image, onSend: {
+                ChatInputView(viewModel: viewModel, typedMessage: $viewModel.inputText, image: $viewModel.image, onSend: {
                     Task {
                         await viewModel.onSendButtonTapped(with: currentStreamArray.first)
                     }

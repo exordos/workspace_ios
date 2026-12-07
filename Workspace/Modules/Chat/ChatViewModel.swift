@@ -27,9 +27,9 @@ final class ChatViewModel: ObservableObject {
     private(set) var eventHandler: EventHandler
     private var cancellables: Set<AnyCancellable> = []
     @Published var loadingState: LoadingState = .initialized
-    @Published var message: String = "" {
+    @Published var inputText: String = "" {
         didSet {
-            selectedQuotedMessage?.text = message
+            selectedQuotedMessage?.text = inputText
         }
     }
     @Published var image: Image? = nil
@@ -75,7 +75,7 @@ final class ChatViewModel: ObservableObject {
 
     func onEditMessageTapped(_ messageToEdit: MessageData) {
         editingMessage = messageToEdit
-        message = messageContent(from: MessageUIO(with: messageToEdit)) ?? ""
+        inputText = messageContent(from: MessageUIO(with: messageToEdit)) ?? ""
         qoutedMessages.removeAll()
     }
 
@@ -99,18 +99,18 @@ final class ChatViewModel: ObservableObject {
             if let imageData {
                 let imageUploadResponse = try? await apiClient.uploadFile(for: UploadFileRequest(), data: imageData, filename: "file", mimeType: "image/jpeg", streamUuid: model.streamUuid)
                 var messageText = ""
-                if !message.isEmpty {
-                    messageText += "\(message)\r\n"
+                if !inputText.isEmpty {
+                    messageText += "\(inputText)\r\n"
                 }
                 if let imageUploadResponse {
                     messageText += "![\(imageUploadResponse.name)](urn:image:\(imageUploadResponse.uuid))\n\n"
                 }
                 sendMessage(with: messageText, currentStream: currentStream)
-                message = ""
+                inputText = ""
             }
-        } else if !message.isEmpty {
-            sendMessage(with: message, currentStream: currentStream)
-            message = ""
+        } else if !inputText.isEmpty {
+            sendMessage(with: inputText, currentStream: currentStream)
+            inputText = ""
             image = nil
         }
     }
@@ -119,9 +119,9 @@ final class ChatViewModel: ObservableObject {
         guard let currentStream else { return }
 
         if currentStream.hasEncryption {
-            encryptAndSendMessage(with: message, currentStream: currentStream)
+            encryptAndSendMessage(with: inputText, currentStream: currentStream)
         } else {
-            editMessage(messageId: editedMessage.uuid, with: .markdown(.init(kind: .markdown, content: message)))
+            editMessage(messageId: editedMessage.uuid, with: .markdown(.init(kind: .markdown, content: inputText)))
         }
     }
 
@@ -135,18 +135,18 @@ final class ChatViewModel: ObservableObject {
             if let imageData {
                 let imageUploadResponse = try? await apiClient.uploadFile(for: UploadFileRequest(), data: imageData, filename: "file", mimeType: "image/jpeg", streamUuid: model.streamUuid)
                 var messageText = ""
-                if !message.isEmpty {
-                    messageText += "\(message)\r\n"
+                if !inputText.isEmpty {
+                    messageText += "\(inputText)\r\n"
                 }
                 if let imageUploadResponse {
                     messageText += "![\(imageUploadResponse.name)](urn:image:\(imageUploadResponse.uuid))\n\n"
                 }
                 sendMessage(with: messageText, currentStream: currentStream)
-                message = ""
+                inputText = ""
             }
-        } else if !message.isEmpty {
-            sendMessage(with: message, currentStream: currentStream)
-            message = ""
+        } else if !inputText.isEmpty {
+            sendMessage(with: inputText, currentStream: currentStream)
+            inputText = ""
             image = nil
         }
     }

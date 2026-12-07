@@ -24,8 +24,6 @@ struct ChatChannelsView: View {
 
     @ObservedObject var viewModel: ChatChannelsViewModel
 
-    @State private var path = NavigationPath()
-
     @State var shouldShowAddUserScene = false
 
     @State private var offsetX: CGFloat = 0
@@ -37,7 +35,7 @@ struct ChatChannelsView: View {
     @Query var folders: [FolderData]
 
     var body: some View {
-        NavigationStack(path: $path) {
+        NavigationStack(path: $viewModel.path) {
             ZStack {
                 VStack {
                     if !folders.isEmpty {
@@ -119,7 +117,7 @@ struct ChatChannelsView: View {
                                     TopicHeaderView(topic: topic, viewModel: viewModel)
                                         .onTapGesture {
                                             viewModel.saveChatViewModel(streamUuid: selectedStream.uuid, topicUuid: topic.uuid, isDirectMessages: selectedStream.isPrivate)
-                                            path.append(ChatNavigationDestination.messages(selectedStream.uuid, topic.uuid, selectedStream.isPrivate))
+                                            viewModel.path.append(ChatNavigationDestination.messages(selectedStream.uuid, topic.uuid, selectedStream.isPrivate))
                                         }
                                         .contextMenu(
                                             ContextMenu {
@@ -174,36 +172,36 @@ struct ChatChannelsView: View {
                         ChatAssembly().view(from: selectedChatViewModel)
                     } else {
                         ChatAssembly().assemble(streamUuid: streamUuid, topicUuid: topicUuid, isDirectMessages: isDirectMessages, eventHandler: viewModel.eventHandler) {
-                            path.append(ChatNavigationDestination.streamInfo(streamUuid, topicUuid))
+                            viewModel.path.append(ChatNavigationDestination.streamInfo(streamUuid, topicUuid))
                         } onUserTap: { _ in
 
                         }
                     }
                 case .creationBase:
                     CreationBaseAssembly().assemble {
-                        path.append(ChatNavigationDestination.createDirectStream)
+                        viewModel.path.append(ChatNavigationDestination.createDirectStream)
                     } onStreamTap: {
-                        path.append(ChatNavigationDestination.createStream)
+                        viewModel.path.append(ChatNavigationDestination.createStream)
                     }
                 case .createDirectStream:
                     CreateDirectStreamAssembly().assemble(with: viewModel.userProfile, eventHandler: viewModel.eventHandler) { streamUuid, topicUuid in
                         viewModel.saveChatViewModel(streamUuid: streamUuid, topicUuid: topicUuid, isDirectMessages: true)
-                        path.removeLast(path.count)
-                        path.append(ChatNavigationDestination.messages(streamUuid, topicUuid, true))
+                        viewModel.path.removeLast(viewModel.path.count)
+                        viewModel.path.append(ChatNavigationDestination.messages(streamUuid, topicUuid, true))
                     }
                 case .createStream:
                     CreateStreamAssembly().assemble(with: viewModel.userProfile, eventHandler: viewModel.eventHandler) { streamUuid, topicUuid in
                         viewModel.saveChatViewModel(streamUuid: streamUuid, topicUuid: topicUuid, isDirectMessages: false)
-                        path.removeLast(path.count)
-                        path.append(ChatNavigationDestination.messages(streamUuid, topicUuid, false))
+                        viewModel.path.removeLast(viewModel.path.count)
+                        viewModel.path.append(ChatNavigationDestination.messages(streamUuid, topicUuid, false))
                     }
                 case let .streamInfo(streamUuid, topicUuid):
                     StreamInfoAssembly().assemble(streamUuid: streamUuid, topicUuid: topicUuid, eventHandler: viewModel.eventHandler) {
-                        path.append(ChatNavigationDestination.streamSettings(streamUuid, topicUuid))
+                        viewModel.path.append(ChatNavigationDestination.streamSettings(streamUuid, topicUuid))
                     }
                 case let .streamSettings(streamUuid, topicUuid):
                     StreamSettingsAssembly().assemble(streamUuid: streamUuid, topicUuid: topicUuid, eventHandler: viewModel.eventHandler) {
-                        path.append(ChatNavigationDestination.streamKeySettings(streamUuid, topicUuid))
+                        viewModel.path.append(ChatNavigationDestination.streamKeySettings(streamUuid, topicUuid))
                     }
                 case let .streamKeySettings(streamUuid, topicUuid):
                     StreamKeySettingsAssembly().assemble(streamUuid: streamUuid, topicUuid: topicUuid, eventHandler: viewModel.eventHandler)
@@ -215,7 +213,7 @@ struct ChatChannelsView: View {
             .navigationTitle("Мессенджер")
             .navigationBarItems(
                 trailing: Button(action: {
-                    path.append(ChatNavigationDestination.creationBase)
+                    viewModel.path.append(ChatNavigationDestination.creationBase)
                 }) {
                     Image("addChat")
                 }
