@@ -46,5 +46,4 @@ struct MessageReactionResponseData: Decodable {
 
 struct DeleteMessageReactionData: Decodable {
     let uuid: String
-    let userUuid: String
 }
