@@ -119,7 +119,7 @@ final class ChatViewModel: ObservableObject {
         guard let currentStream else { return }
 
         if currentStream.hasEncryption {
-            encryptAndSendMessage(with: inputText, currentStream: currentStream)
+            encryptAndEditMessage(with: inputText, messageUuid: editedMessage.uuid, currentStream: currentStream)
         } else {
             editMessage(messageId: editedMessage.uuid, with: .markdown(.init(kind: .markdown, content: inputText)))
         }
