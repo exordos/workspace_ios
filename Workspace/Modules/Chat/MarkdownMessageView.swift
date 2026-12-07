@@ -67,13 +67,13 @@ struct MarkdownMessageView: View {
                                        onTapOnCallView: onTapOnCallView)
                     .cornerRadius(8, corners: [.topLeft, .topRight, .bottomRight])
                     .cornerRadius(2, corners: [.bottomLeft])
-                    .padding(.leading, shouldHaveLeadingPadding ? 38.0 : 0.0)
                     HStack {
                         ForEach(Array(reactions.keys), id: \.self) { key in
                             MessageReactionView(reaction: String(key), count: reactions[key], hasOwn: false)
                         }
                     }
                 }
+                .padding(.leading, shouldHaveLeadingPadding ? 38.0 : 0.0)
                 Spacer()
             }
         }
@@ -151,10 +151,9 @@ struct TextMessageView: View {
     let createdAt: Date
 
     var body: some View {
-        VStack(alignment: .leading) {
+        VStack(alignment: .trailing) {
             TextMessageBase(viewModel: viewModel, content: content, author: author, isOwn: isOwn)
             HStack(alignment: .bottom) {
-
                 Text(DateFormatter.timeFormatter.string(from: createdAt))
                     .foregroundStyle(Color.messageTimeColor)
                     .font(.system(size: 12))
@@ -178,34 +177,45 @@ struct TextMessageBase: View {
                     .foregroundStyle(isOwn ? Color.indicatorBlue : Color.indicatorPurple)
                     .font(.system(size: 14, weight: .medium))
             }
+            TextMessageContent(viewModel: viewModel, content: content, author: author, isOwn: isOwn)
+        }
+    }
+}
+
+struct TextMessageContent: View {
+    let viewModel: ChatViewModel
+    let content: String
+    let author: UserData?
+    let isOwn: Bool
+
+    var body: some View {
             let messageParts = MarkdownPayloadParser.parse(content)
-            VStack(alignment: .leading) {
-                ForEach(messageParts, id: \.self) { messagePart in
-                    switch messagePart {
-                    case let .image(fileName: fileName, urn: urn):
-                        if let avatarUrlString = UrnParser.parse(urn: urn, baseUrl: viewModel.eventHandler.userProfile.selectedServer?.baseUrl ?? ""), let avatarUrl = URL(string: avatarUrlString) {
-                            KFImage(avatarUrl)
-                                .requestModifier(AnyModifier { request in
-                                    let modifiedRequest = viewModel.apiClient.addHeaders(to: request)
-                                    return modifiedRequest
-                                })
-                                .resizable()
-                                .scaledToFill()
-                        } else {
-                            Text(fileName)
-                        }
-                    case let .file(fileName: fileName, uuid: uuid):
+        VStack(alignment: .leading) {
+            ForEach(messageParts, id: \.self) { messagePart in
+                switch messagePart {
+                case let .image(fileName: fileName, urn: urn):
+                    if let avatarUrlString = UrnParser.parse(urn: urn, baseUrl: viewModel.eventHandler.userProfile.selectedServer?.baseUrl ?? ""), let avatarUrl = URL(string: avatarUrlString) {
+                        KFImage(avatarUrl)
+                            .requestModifier(AnyModifier { request in
+                                let modifiedRequest = viewModel.apiClient.addHeaders(to: request)
+                                return modifiedRequest
+                            })
+                            .resizable()
+                            .scaledToFill()
+                    } else {
                         Text(fileName)
-                    case let .sticker(fileName: fileName, urn: urn):
-                        StickerAssembly().assemble(with: UrnParser.parse(urn: urn, baseUrl: viewModel.eventHandler.userProfile.selectedServer?.baseUrl ?? "") ?? "", responseData: nil)
-                    case let .quote(displayName: displayName, uuid: uuid, text: text):
-                        QuotedMessagePartView(viewModel: viewModel, content: content, author: author, isOwn: isOwn, quotedMessageUuid: uuid)
-                    case let .plainText(text: text):
-                        Text(LocalizedStringKey(text))
-                            .lineLimit(Int.max)
-                            .foregroundStyle(Color.textHeaders)
-                            .font(.system(size: 14))
                     }
+                case let .file(fileName: fileName, uuid: uuid):
+                    Text(fileName)
+                case let .sticker(fileName: fileName, urn: urn):
+                    StickerAssembly().assemble(with: UrnParser.parse(urn: urn, baseUrl: viewModel.eventHandler.userProfile.selectedServer?.baseUrl ?? "") ?? "", responseData: nil)
+                case let .quote(displayName: displayName, uuid: uuid, text: text):
+                    QuotedMessagePartView(viewModel: viewModel, content: content, author: author, isOwn: isOwn, quotedMessageUuid: uuid)
+                case let .plainText(text: text):
+                    Text(LocalizedStringKey(text))
+                        .lineLimit(Int.max)
+                        .foregroundStyle(Color.textHeaders)
+                        .font(.system(size: 14))
                 }
             }
         }
@@ -285,14 +295,13 @@ struct QuotedMessagePartView: View {
             nil
         }
 
-        if let messageUIO, case let .markdown(markdownMessage) = messageUIO.payload {
+        if let messageUIO, let messageContent = viewModel.messageContent(from: messageUIO) {
             VStack(alignment: .leading) {
                 Text(messageUIO.authorName ?? "Цитируемое сообщение")
                     .foregroundStyle(Color.indicatorOrange)
                     .font(.system(size: 12.0))
                     .lineLimit(1)
-                let messageText = MarkdownPayloadParser.text(markdownMessage.content)
-                Text(messageText)
+                TextMessageContent(viewModel: viewModel, content: messageContent, author: author, isOwn: isOwn)
             }
             .padding(8.0)
             .background(isOwn ? Color.messageOwnSelectedBg : Color.messageBackground)

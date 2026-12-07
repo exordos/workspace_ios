@@ -11,7 +11,7 @@ struct EditMessageRequest: APIRequest {
     typealias ResponseError = EmptyDecodableError
 
     let messageId: String
-    let payload: MessagePayload
+    let payload: MessageResponsePayload
 
     enum CodingKeys: String, CodingKey {
         case payload
@@ -25,7 +25,7 @@ struct EditMessageRequest: APIRequest {
         return .put
     }
 
-    init(with messageId: String, payload: MessagePayload) {
+    init(with messageId: String, payload: MessageResponsePayload) {
         self.messageId = messageId
         self.payload = payload
     }

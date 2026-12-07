@@ -24,6 +24,7 @@ final class ChatChannelsViewModel: ObservableObject {
     @Published var streamTopics: [String: [TopicResponseData]] = [:]
     @Published var streamBindings: [String: [StreamBindingResponseData]] = [:]
     @Published var errorViewModel: ScreenErrorViewModel?
+    var selectedChatViewModel: ChatViewModel?
 
 
     private var cancellables: Set<AnyCancellable> = []
@@ -49,6 +50,20 @@ final class ChatChannelsViewModel: ObservableObject {
             //                    .store(in: &cancellables)
             //            }
         }
+    }
+
+    func saveChatViewModel(streamUuid: String, topicUuid: String, isDirectMessages: Bool) {
+        let model = Chat(streamUuid: streamUuid, topicUuid: topicUuid)
+        let viewModel = ChatViewModel(apiClient: WorkspaceAPIClient.current, model: model, eventHandler: eventHandler, onInfoButtonTap: onChatInfoButtonTap, onUserTap: onChatUserTap)
+        selectedChatViewModel = viewModel
+    }
+
+    func onChatInfoButtonTap() {
+
+    }
+
+    func onChatUserTap(userUuid: String) {
+
     }
 
     func subscribeToEvents() {

@@ -20,10 +20,33 @@ struct ChatInputView: View {
         VStack(alignment: .leading) {
             if shouldPresentStickerSelection {
 
-            } else if let editedMessage = viewModel.editedMessage {
-
+            } else if let editingMessage = viewModel.editingMessage {
+                let messageUIO = MessageUIO(with: editingMessage)
+                if let messageContent = viewModel.messageContent(from: messageUIO) {
+                    VStack(alignment: .leading) {
+                        Text("Редактируемое сообщение")
+                            .foregroundStyle(Color.indicatorOrange)
+                            .font(.system(size: 12.0))
+                            .lineLimit(1)
+                        TextMessageContent(viewModel: viewModel, content: messageContent, author: nil, isOwn: true)
+                    }
+                    .padding(8.0)
+                    .background(Color.messageOwnSelectedBg)
+                    .referenced()
+                }
             } else if !viewModel.qoutedMessages.isEmpty {
-
+                if viewModel.qoutedMessages.count == 1, let qoutedMessage = viewModel.qoutedMessages.first, let messageContent = viewModel.messageContent(from: qoutedMessage.message) {
+                    VStack(alignment: .leading) {
+                        Text("Цитируемое сообщение")
+                            .foregroundStyle(Color.indicatorOrange)
+                            .font(.system(size: 12.0))
+                            .lineLimit(1)
+                        TextMessageContent(viewModel: viewModel, content: messageContent, author: nil, isOwn: true)
+                    }
+                    .padding(8.0)
+                    .background(Color.messageOwnSelectedBg)
+                    .referenced()
+                }
             }
             if let image {
                 image

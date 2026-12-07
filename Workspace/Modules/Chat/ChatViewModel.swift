@@ -13,6 +13,11 @@ import CryptoKit
 
 final class ChatViewModel: ObservableObject {
 
+    struct QuotedMessage {
+        let message: MessageUIO
+        var text: String
+    }
+
     private struct Constants {
         static let pageLimit = 100
     }
@@ -22,15 +27,19 @@ final class ChatViewModel: ObservableObject {
     private(set) var eventHandler: EventHandler
     private var cancellables: Set<AnyCancellable> = []
     @Published var loadingState: LoadingState = .initialized
-    @Published var message: String = ""
+    @Published var message: String = "" {
+        didSet {
+            selectedQuotedMessage?.text = message
+        }
+    }
     @Published var image: Image? = nil
     @Published var messageToSend: MessageResponseData?
     @Published var jitsiNameItem: JitsiNameItem?
     @Published var streams: [StreamResponseData] = []
-    @Published var editedMessage: MessageData?
-    @Published var editedMessageBackupText: String?
-    @Published var qoutedMessages: [MessageData] = []
-    @Published var selectedQuotedMessage: MessageData?
+    @Published var editingMessage: MessageData?
+    @Published var editingMessageBackupText: String?
+    @Published var qoutedMessages: [QuotedMessage] = []
+    @Published var selectedQuotedMessage: QuotedMessage?
     private(set) var onInfoButtonTap: () -> Void
     private(set) var onUserTap: (String) -> Void
 
@@ -64,19 +73,59 @@ final class ChatViewModel: ObservableObject {
         }
     }
 
-    func onEditMessageTapped(_ editedMessage: MessageData) {
-        self.editedMessage = editedMessage
+    func onEditMessageTapped(_ messageToEdit: MessageData) {
+        editingMessage = messageToEdit
+        message = messageContent(from: MessageUIO(with: messageToEdit)) ?? ""
+        qoutedMessages.removeAll()
     }
 
     func onInitialQuoteMessageTapped(_ quotedMessage: MessageData) {
-        self.qoutedMessages = [quotedMessage]
+        editingMessage = nil
+        editingMessageBackupText = nil
+        qoutedMessages = [.init(message: .init(with: quotedMessage), text: "")]
     }
 
     func onAddQuoteMessageTapped(_ quotedMessage: MessageData) {
-
+        qoutedMessages.append(.init(message: .init(with: quotedMessage), text: ""))
     }
 
     func onSendButtonTapped(with currentStream: StreamData?) async {
+        if let image {
+            let imageData = try? imageData(
+                        from: image,
+                        renderSize: CGSize(width: 1024, height: 1024),
+                        jpegQuality: 0.85
+            )
+            if let imageData {
+                let imageUploadResponse = try? await apiClient.uploadFile(for: UploadFileRequest(), data: imageData, filename: "file", mimeType: "image/jpeg", streamUuid: model.streamUuid)
+                var messageText = ""
+                if !message.isEmpty {
+                    messageText += "\(message)\r\n"
+                }
+                if let imageUploadResponse {
+                    messageText += "![\(imageUploadResponse.name)](urn:image:\(imageUploadResponse.uuid))\n\n"
+                }
+                sendMessage(with: messageText, currentStream: currentStream)
+                message = ""
+            }
+        } else if !message.isEmpty {
+            sendMessage(with: message, currentStream: currentStream)
+            message = ""
+            image = nil
+        }
+    }
+
+    func editMessage(_ editedMessage: MessageData, currentStream: StreamData?) async {
+        guard let currentStream else { return }
+
+        if currentStream.hasEncryption {
+            encryptAndSendMessage(with: message, currentStream: currentStream)
+        } else {
+            editMessage(messageId: editedMessage.uuid, with: .markdown(.init(kind: .markdown, content: message)))
+        }
+    }
+
+    func sendNewMessage(with currentStream: StreamData?) async {
         if let image {
             let imageData = try? imageData(
                         from: image,
@@ -123,6 +172,17 @@ final class ChatViewModel: ObservableObject {
         }
     }
 
+    func encryptAndEditMessage(with text: String, messageUuid: String, currentStream: StreamData?) {
+        guard let currentEncryptionKeyUuid = currentStream?.currentEncryptionKeyUuid, let currentStream, let currentUser = eventHandler.ownUser, let keyData = eventHandler.userProfile.keyData(keyUuid: currentEncryptionKeyUuid, userUuid: currentUser.uuid, streamUuid: currentStream.uuid), let data = text.data(using: .utf8) else { return }
+
+        do {
+            let encryptedMessage = try encryptMessage(groupKey: keyData, plaintext: data, streamUuid: currentStream.uuid, keyUuid: currentEncryptionKeyUuid)
+            editMessage(messageId: messageUuid, with: .e2ee(.init(kind: .e2ee, content: encryptedMessage.base64EncodedString(), keyUuid: currentEncryptionKeyUuid)))
+        } catch {
+            print("Error")
+        }
+    }
+
     func sendMessage(with payload: MessageResponsePayload) {
         let message = MessageResponseData(uuid: UUID().uuidString.lowercased(),
                                           updatedAt: Date(),
@@ -135,6 +195,21 @@ final class ChatViewModel: ObservableObject {
                                           reactions: [:])
 //        eventHandler.addMessageToStreamTopic(message: message)
         apiClient.createPublisher(for: SendMessageRequest(streamUuid: model.streamUuid, topicUuid: model.topicUuid, payload: payload))
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] completion in
+                if case let .failure(error) = completion {
+                    // Error
+                }
+            } receiveValue: { [weak self] response in
+                guard let self else { return }
+
+            }
+            .store(in: &cancellables)
+    }
+
+    func editMessage(messageId: String, with payload: MessageResponsePayload) {
+
+        apiClient.createPublisher(for: EditMessageRequest(with: messageId, payload: payload))
             .receive(on: DispatchQueue.main)
             .sink { [weak self] completion in
                 if case let .failure(error) = completion {
@@ -209,6 +284,17 @@ final class ChatViewModel: ObservableObject {
         }
     }
 
+    func messageContent(from message: MessageUIO) -> String? {
+        switch message.payload {
+        case let .markdown(markdown):
+            return markdown.content
+        case let .e2ee(e2eePayload):
+            return decryptedMessage(from: e2eePayload, currentStreamUuid: model.streamUuid) ?? "Зашифрованное сообщение"
+        default:
+            return nil
+        }
+    }
+
     func loadInitialMessages() {
         loadMessages()
     }
@@ -243,6 +329,13 @@ final class ChatViewModel: ObservableObject {
 
     func keyRequestMessage(for payload: MessagePayload.KeyRequest, author: UserData) -> String {
         return "\(author.displayableName) запросил ключ шифрования для устройства \(payload.deviceName)"
+    }
+
+    func didTapAddReaction(_ emoji: String, messageUuid: String) {
+        apiClient.createPublisher(for: AddMessageReactionRequest(with: messageUuid, emojiName: emoji))
+            .receive(on: DispatchQueue.main)
+            .sink { _ in } receiveValue: { _ in }
+            .store(in: &cancellables)
     }
 
     func wasRequestFulfilled(payload: MessagePayload.KeyRequest, messageUuid: String, streamUuid: String, topicUuid: String) -> Bool {
