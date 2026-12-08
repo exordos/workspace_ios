@@ -58,7 +58,9 @@ struct ProfileView: View {
                         viewModel.path.append(ProfileRoute.projects)
                     }
                 case .createFolder:
-                    AddFolderAssembly().assemble(with: viewModel.userProfile)
+                    AddFolderAssembly().assemble(with: viewModel.userProfile) {
+                        viewModel.path.removeLast()
+                    }
                 case .projects:
                     ProjectsAssembly().assemble(with: viewModel.userProfile)
                 }
