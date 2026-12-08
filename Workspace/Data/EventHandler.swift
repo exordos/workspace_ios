@@ -203,8 +203,15 @@ final class EventHandler {
         let clock = ContinuousClock()
         let timeSlice: Duration = .milliseconds(12)
         var deadline = clock.now + timeSlice
+        var recordsSinceSave = 0
 
-        func giveInterfaceTime() async throws {
+        func keepImportResponsive() async throws {
+            // Keep individual SwiftData saves short as the snapshot grows.
+            if recordsSinceSave == 100 {
+                try userProfile.context.save()
+                recordsSinceSave = 0
+            }
+            recordsSinceSave += 1
             guard clock.now >= deadline else { return }
             // Suspend long enough for the main run loop to process touch and display events.
             try await Task.sleep(for: .milliseconds(2))
@@ -216,7 +223,7 @@ final class EventHandler {
         }
 
         for newUserResponseData in initialData.users {
-            try await giveInterfaceTime()
+            try await keepImportResponsive()
             let userUuid = newUserResponseData.uuid
             let userFetchDescriptor = FetchDescriptor<UserData>(predicate: #Predicate{ user in
                 user.uuid == userUuid
@@ -238,7 +245,7 @@ final class EventHandler {
         }
 
         for newStreamResponseData in initialData.streams {
-            try await giveInterfaceTime()
+            try await keepImportResponsive()
             let streamUuid = newStreamResponseData.uuid
             let streamFetchDescriptor = FetchDescriptor<StreamData>(predicate: #Predicate{ stream in
                 stream.uuid == streamUuid
@@ -270,7 +277,7 @@ final class EventHandler {
         }
 
         for newTopicResponseData in initialData.topics {
-            try await giveInterfaceTime()
+            try await keepImportResponsive()
             let topicUuid = newTopicResponseData.uuid
             let topicFetchDescriptor = FetchDescriptor<TopicData>(predicate: #Predicate{ topic in
                 topic.uuid == topicUuid
@@ -308,14 +315,15 @@ final class EventHandler {
         }
 
         try userProfile.context.save()
+        recordsSinceSave = 0
 
         for newMessageResponseData in initialData.messages {
-            try await giveInterfaceTime()
+            try await keepImportResponsive()
             addReferenceMessage(with: newMessageResponseData)
         }
 
         for newStreamBindingResponseData in initialData.streamBindings {
-            try await giveInterfaceTime()
+            try await keepImportResponsive()
             let streamBindingUuid = newStreamBindingResponseData.uuid
             let streamBindingFetchDescriptor = FetchDescriptor<StreamBindingData>(predicate: #Predicate{ streamBinding in
                 streamBinding.uuid == streamBindingUuid
@@ -348,7 +356,7 @@ final class EventHandler {
         }
 
         for newMessageReactionResponseData in initialData.messageReactions {
-            try await giveInterfaceTime()
+            try await keepImportResponsive()
             let messageReactionUuid = newMessageReactionResponseData.uuid
             let messageReactionFetchDescriptor = FetchDescriptor<MessageReactionData>(predicate: #Predicate{ messageReaction in
                 messageReaction.uuid == messageReactionUuid
@@ -371,12 +379,12 @@ final class EventHandler {
         }
 
         for folderResponseData in initialData.folders {
-            try await giveInterfaceTime()
+            try await keepImportResponsive()
             processFolder(folderResponseData)
         }
 
         for newDraftResponseData in initialData.drafts {
-            try await giveInterfaceTime()
+            try await keepImportResponsive()
             let draftUuid = newDraftResponseData.uuid
             let draftFetchDescriptor = FetchDescriptor<DraftData>(predicate: #Predicate{ draft in
                 draft.uuid == draftUuid
