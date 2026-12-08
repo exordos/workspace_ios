@@ -74,8 +74,10 @@ final class ChatViewModel: ObservableObject {
     }
 
     func onEditMessageTapped(_ messageToEdit: MessageData) {
+        if editingMessage == nil {
+            editingMessageBackupText = inputText
+        }
         editingMessage = messageToEdit
-        editingMessageBackupText = inputText
         inputText = messageContent(from: MessageUIO(with: messageToEdit)) ?? ""
         quotedMessages.removeAll()
     }

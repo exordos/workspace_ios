@@ -28,6 +28,8 @@ struct AddFolderView: View {
             PrimaryButton(title: "Создать", action: viewModel.createButtonTapped)
         }
         .padding(.horizontal, 12.0)
+        .showLoader(viewModel.loadingState == .loading)
+        .alertError(errorText: $viewModel.actionErrorResult)
     }
 }
 
