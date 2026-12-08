@@ -690,84 +690,68 @@ final class EventHandler {
 //        self.messagePool = messagesWithAuthor
 //    }
 
-    func addMessagesWithReferences(_ messageResponseDataArray: [MessageResponseData], streamUuid: String, topicUuid: String) {
+    func addMessagesWithReferences(_ page: [MessageResponseData], streamUuid: String, topicUuid: String) {
         do {
-            let newReferenceMessageIds = referenceMessageIds(for: messageResponseDataArray, streamUuid: streamUuid)
-
-            let referenceMessagesDescriptor = FetchDescriptor<ReferenceMessageData>(predicate: #Predicate{ referenceMessage in
-                referenceMessage.stream?.uuid == streamUuid && referenceMessage.topic?.uuid == topicUuid
-            })
-            let referenceMessages = try userProfile.context.fetch(referenceMessagesDescriptor)
-            let referenceMessageIds = referenceMessages.map { $0.uuid }
-
-            let messagesDescriptor = FetchDescriptor<MessageData>(predicate: #Predicate{ message in
+            let messagesDescriptor = FetchDescriptor<MessageData>(predicate: #Predicate { message in
                 message.stream?.uuid == streamUuid && message.topic?.uuid == topicUuid
             })
             let messages = try userProfile.context.fetch(messagesDescriptor)
-            let messageIds = messages.map { $0.uuid }
-
-            let referenceMessageIdsToLoad = newReferenceMessageIds.filter {
-                !referenceMessageIds.contains($0) && !messageIds.contains($0)
+            let savedMessageDates = Dictionary(messages.map { ($0.uuid, $0.updatedAt) }, uniquingKeysWith: max)
+            let changedMessages = page.filter { savedMessageDates[$0.uuid] != $0.updatedAt }
+            if !changedMessages.isEmpty {
+                addMessages(changedMessages, streamUuid: streamUuid, topicUuid: topicUuid)
             }
 
-            let messageResponseToSave = messageResponseDataArray.filter {  messageResponseData in
-                let message = messages.first { $0.uuid == messageResponseData.uuid && $0.updatedAt == messageResponseData.updatedAt }
-                return message == nil
-            }
-
-            if !referenceMessageIdsToLoad.isEmpty {
-                loadMessagesWithReferences(referenceMessageIds: referenceMessageIds, messageResponseToSave, streamUuid: streamUuid, topicUuid: topicUuid)
-            } else if !messageResponseToSave.isEmpty {
-                addMessages(messageResponseToSave, streamUuid: streamUuid, topicUuid: topicUuid)
-            }
+            let referenceDescriptor = FetchDescriptor<ReferenceMessageData>(predicate: #Predicate { message in
+                message.stream?.uuid == streamUuid && message.topic?.uuid == topicUuid
+            })
+            let references = try userProfile.context.fetch(referenceDescriptor)
+            let knownMessageIds = Set(savedMessageDates.keys).union(page.map(\.uuid)).union(references.map(\.uuid))
+            loadMissingReferences(from: page, excluding: knownMessageIds, streamUuid: streamUuid, topicUuid: topicUuid)
         } catch {
             print(error)
         }
     }
 
-    func loadMessagesWithReferences(referenceMessageIds: [String],_ messageResponseDataArray: [MessageResponseData], streamUuid: String, topicUuid: String) {
-        do {
-            let streamFetchDescriptor = FetchDescriptor<StreamData>(predicate: #Predicate{ stream in
-                stream.uuid == streamUuid
-            })
-            let streams = try userProfile.context.fetch(streamFetchDescriptor)
-            let stream = streams.first
+    private func loadMissingReferences(
+        from messages: [MessageResponseData],
+        excluding knownMessageIds: Set<String>,
+        streamUuid: String,
+        topicUuid: String
+    ) {
+        let missingIds = Set(referenceMessageIds(for: messages, streamUuid: streamUuid)).subtracting(knownMessageIds)
+        guard !missingIds.isEmpty else { return }
+        let serverUuid = userProfile.selectedServerUuid
+        let projectUuid = userProfile.selectedServer?.projectUuid
 
-            let topicFetchDescriptor = FetchDescriptor<TopicData>(predicate: #Predicate{ topic in
-                topic.uuid == topicUuid
-            })
-            let topic = try userProfile.context.fetch(topicFetchDescriptor).first
+        apiClient.createPublisher(for: MessagesByIdsRequest(messageIds: missingIds.sorted()))
+            .receive(on: DispatchQueue.main)
+            .sink { _ in } receiveValue: { [weak self] response in
+                guard let self,
+                      userProfile.selectedServerUuid == serverUuid,
+                      userProfile.selectedServer?.projectUuid == projectUuid else { return }
 
-            let usersFetchDescriptor = FetchDescriptor<UserData>()
-            let users = try userProfile.context.fetch(usersFetchDescriptor)
-
-            apiClient.createPublisher(for: MessagesByIdsRequest(messageIds: referenceMessageIds))
-                .receive(on: DispatchQueue.main)
-                .sink { [weak self] completion in
-                    if case let .failure(error) = completion {
-                        self?.addMessages(messageResponseDataArray, streamUuid: streamUuid, topicUuid: topicUuid)
-                    }
-                } receiveValue: { [weak self] messagesResponse in
-                    guard let self else { return }
-
-                    for newMessageResponseData in messagesResponse {
-                        let author = users.first { $0.uuid == newMessageResponseData.authorUuid }
-                        if let stream, let topic, let author {
-                            let newMessage = ReferenceMessageData(with: newMessageResponseData, stream: stream, topic: topic, author: author)
-                            userProfile.context.insert(newMessage)
+                // Keep quotes in the same conversation cache as the visible page.
+                let fetchedReferences = response.filter { missingIds.contains($0.uuid) }
+                do {
+                    let streamDescriptor = FetchDescriptor<StreamData>(predicate: #Predicate { $0.uuid == streamUuid })
+                    let topicDescriptor = FetchDescriptor<TopicData>(predicate: #Predicate { $0.uuid == topicUuid })
+                    guard let stream = try userProfile.context.fetch(streamDescriptor).first,
+                          let topic = try userProfile.context.fetch(topicDescriptor).first else { return }
+                    let users = try userProfile.context.fetch(FetchDescriptor<UserData>())
+                    let usersById = Dictionary(users.map { ($0.uuid, $0) }, uniquingKeysWith: { first, _ in first })
+                    for reference in fetchedReferences {
+                        if let author = usersById[reference.authorUuid] {
+                            userProfile.context.insert(ReferenceMessageData(with: reference, stream: stream, topic: topic, author: author))
                         }
                     }
-                    let newReferenceMessageIds = self.referenceMessageIds(for: messagesResponse, streamUuid: streamUuid)
-                    if !newReferenceMessageIds.isEmpty {
-                        self.loadMessagesWithReferences(referenceMessageIds: newReferenceMessageIds, messageResponseDataArray, streamUuid: streamUuid, topicUuid: topicUuid)
-                    } else {
-                        self.addMessages(messageResponseDataArray, streamUuid: streamUuid, topicUuid: topicUuid)
-                    }
+                    loadMissingReferences(from: fetchedReferences, excluding: knownMessageIds.union(missingIds),
+                                          streamUuid: streamUuid, topicUuid: topicUuid)
+                } catch {
+                    print(error)
                 }
-                .store(in: &cancellables)
-        } catch {
-            addMessages(messageResponseDataArray, streamUuid: streamUuid, topicUuid: topicUuid)
-        }
+            }
+            .store(in: &cancellables)
     }
 
     func addMessages(_ messageResponseDataArray: [MessageResponseData], streamUuid: String, topicUuid: String) {

@@ -62,6 +62,6 @@ enum TopicNotificationMode: String, Codable {
 
 extension TopicData {
     var lastMessage: ReferenceMessageData? {
-        lastMessages.sorted { $0.createdAt > $1.createdAt }.first
+        lastMessages.max { $0.createdAt < $1.createdAt }
     }
 }

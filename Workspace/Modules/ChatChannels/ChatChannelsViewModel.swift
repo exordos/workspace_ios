@@ -19,7 +19,6 @@ final class ChatChannelsViewModel: ObservableObject {
     let userProfile: UserProfile
     private(set) var eventHandler: EventHandler
     @Published var selectedStream: StreamData?
-    @Published var loadedTopics: [TopicData] = []
     @Published var poolMessages: [MessageResponseData] = []
     @Published var streamTopics: [String: [TopicResponseData]] = [:]
     @Published var streamBindings: [String: [StreamBindingResponseData]] = [:]
@@ -73,19 +72,6 @@ final class ChatChannelsViewModel: ObservableObject {
 
         eventHandler.initialLoadingErrorPublisher
             .assign(to: &$errorViewModel)
-    }
-
-    func onTap(on stream: StreamData) {
-        loadedTopics = stream.topics
-//        if streamBindings[stream.uuid] != nil {
-//            if let topics = streamTopics[stream.uuid] {
-//                loadedTopics = stream.topics
-//            } else {
-//                loadTopics(for: stream)
-//            }
-//        } else {
-//            loadBindings(for: stream)
-//        }
     }
 
     func setNextNotificationMode(for topic: TopicData) {

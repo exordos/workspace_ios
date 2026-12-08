@@ -26,10 +26,6 @@ struct ChatChannelsView: View {
 
     @State var shouldShowAddUserScene = false
 
-    @State private var offsetX: CGFloat = 0
-    @GestureState private var dragX: CGFloat = 0
-    private let dismissThreshold: CGFloat = 120
-
     @Query var streams: [StreamData]
 
     @Query var folders: [FolderData]
@@ -60,25 +56,11 @@ struct ChatChannelsView: View {
                     } else {
                         notArchivedStreams
                     }
-                    let sortedFilteredStreams = filteredStreams.sorted {
-                        if viewModel.userProfile.streamOrdering == .unreadFirst {
-                            let firstHasUnread = $0.unreadCount > 0
-                            let secondHasUnread = $1.unreadCount > 0
-
-                            if firstHasUnread != secondHasUnread {
-                                return firstHasUnread
-                            }
-                        }
-                        guard let firstMessage = $0.lastMessage else {
-                            return false
-                        }
-
-                        guard let secondMessage = $1.lastMessage else {
-                            return true
-                        }
-
-                        return firstMessage.createdAt > secondMessage.createdAt
-                    }
+                    let sortedFilteredStreams = MessengerRowOrder.sorted(
+                        filteredStreams,
+                        unreadFirst: viewModel.userProfile.streamOrdering == .unreadFirst,
+                        unreadCount: \.unreadCount
+                    ) { $0.lastMessage?.createdAt }
                     ScrollView {
                         LazyVStack(alignment: .leading) {
                             ForEach(sortedFilteredStreams) { stream in
@@ -87,7 +69,6 @@ struct ChatChannelsView: View {
                                         withAnimation {
                                             viewModel.selectedStream = stream
                                         }
-                                        viewModel.onTap(on: stream)
                                     }
                                     .contextMenu(
                                         ContextMenu {
@@ -109,27 +90,12 @@ struct ChatChannelsView: View {
                             .background(Color.line10)
                         ScrollView {
                             LazyVStack(alignment: .leading) {
-                                let topics = viewModel.loadedTopics
-                                let sortedTopics = topics.sorted {
-                                    if viewModel.userProfile.streamOrdering == .unreadFirst {
-                                        let firstHasUnread = $0.unreadCount > 0
-                                        let secondHasUnread = $1.unreadCount > 0
-
-                                        if firstHasUnread != secondHasUnread {
-                                            return firstHasUnread
-                                        }
-                                    }
-                                    guard let firstMessage = $0.lastMessage else {
-                                        return false
-                                    }
-
-                                    guard let secondMessage = $1.lastMessage else {
-                                        return true
-                                    }
-
-                                    return firstMessage.createdAt > secondMessage.createdAt
-                                }
-                                ForEach(sortedTopics, id: \.self) { topic in
+                                let sortedTopics = MessengerRowOrder.sorted(
+                                    selectedStream.topics,
+                                    unreadFirst: viewModel.userProfile.streamOrdering == .unreadFirst,
+                                    unreadCount: \.unreadCount
+                                ) { $0.lastMessage?.createdAt }
+                                ForEach(sortedTopics, id: \.uuid) { topic in
                                     TopicHeaderView(topic: topic, viewModel: viewModel)
                                         .onTapGesture {
                                             viewModel.saveChatViewModel(streamUuid: selectedStream.uuid, topicUuid: topic.uuid, isDirectMessages: selectedStream.isPrivate)
@@ -151,34 +117,13 @@ struct ChatChannelsView: View {
                     }
                     .background(Color.surface)
                     .padding(.leading, 80.0)
-                    .offset(x: offsetX + dragX)
-                    .transition(.asymmetric(
-                        insertion: .move(edge: .trailing),
-                        removal: .identity
-                    ))
-                    .simultaneousGesture(
-                        DragGesture(minimumDistance: 20)
-                            .onChanged { value in
-                                guard abs(value.translation.width) > abs(value.translation.height) else { return }
-                                offsetX = value.translation.width
-                            }
-                            .onEnded { value in
-                                let dx = value.translation.width
-                                let dy = value.translation.height
-                                guard abs(dx) > abs(dy), abs(dx) > dismissThreshold else {
-                                    withAnimation(.spring()) { offsetX = 0 }
-                                    return
-                                }
-                                let direction: CGFloat = dx > 0 ? 1 : -1
-                                withAnimation(.easeOut(duration: 0.25)) {
-                                    offsetX = direction * UIScreen.main.bounds.width
-                                }
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
-                                    viewModel.selectedStream = nil
-                                    offsetX = 0
-                                }
-                            }
-                    )
+                    .modifier(TopicPanelSwipe {
+                        if viewModel.selectedStream?.uuid == selectedStream.uuid {
+                            viewModel.selectedStream = nil
+                        }
+                    })
+                    .id(selectedStream.uuid)
+                    .transition(.asymmetric(insertion: .move(edge: .trailing), removal: .identity))
                 }
             }
             .navigationDestination(for: ChatNavigationDestination.self) { value in
@@ -269,5 +214,38 @@ struct DraggableModifier : ViewModifier {
                 self.draggedOffset = .zero
             }
         )
+    }
+}
+
+
+private struct TopicPanelSwipe: ViewModifier {
+    let dismiss: () -> Void
+    @State private var offset: CGFloat = 0
+    private let dismissThreshold: CGFloat = 120
+
+    func body(content: Content) -> some View {
+        content
+            .offset(x: offset)
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 20)
+                    .onChanged { value in
+                        guard abs(value.translation.width) > abs(value.translation.height) else { return }
+                        offset = value.translation.width
+                    }
+                    .onEnded { value in
+                        let dx = value.translation.width
+                        let dy = value.translation.height
+                        guard abs(dx) > abs(dy), abs(dx) > dismissThreshold else {
+                            withAnimation(.spring()) { offset = 0 }
+                            return
+                        }
+                        let direction: CGFloat = dx > 0 ? 1 : -1
+                        withAnimation(.easeOut(duration: 0.25)) {
+                            offset = direction * UIScreen.main.bounds.width
+                        } completion: {
+                            dismiss()
+                        }
+                    }
+            )
     }
 }

@@ -70,8 +70,6 @@ class StreamData: Identifiable, Hashable {
 
 extension StreamData {
     var lastMessage: ReferenceMessageData? {
-        guard !lastMessages.isEmpty else { return nil }
-        
-        return lastMessages.sorted { $0.createdAt > $1.createdAt }.first
+        lastMessages.max { $0.createdAt < $1.createdAt }
     }
 }

@@ -41,11 +41,11 @@ struct ChatView: View {
                 ScrollView {
                     ScrollViewReader { value in
                         LazyVStack(spacing: 8.0) {
-                            ForEach(messages) { message in
+                            ForEach(Array(messages.enumerated()), id: \.element.uuid) { index, message in
                                 ChatMessageView(viewModel: viewModel,
                                                 message: message,
-                                                previousMessage: messages.element(before: message),
-                                                nextMessage: messages.element(after: message),
+                                                previousMessage: index > 0 ? messages[index - 1] : nil,
+                                                nextMessage: index + 1 < messages.count ? messages[index + 1] : nil,
                                                 referenceMessage: nil,
                                                 currentStream: currentStreamArray.first,
                                                 isCurrentUser: message.isOwn,
