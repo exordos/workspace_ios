@@ -124,4 +124,31 @@ enum MessagePayload: Codable, Hashable {
     case keyReject(KeyReject)
     case keyAnnounced(KeyAnnounced)
     case undefined
+
+    var thumbnail: String {
+        switch self {
+        case .markdown(let markdownMessage):
+            let textMessageParts = MarkdownPayloadParser.parse(markdownMessage.content).compactMap {
+                switch $0 {
+                case let .plainText(text: text):
+                    return text
+                default:
+                    return nil
+                }
+            }
+            return textMessageParts.last ?? markdownMessage.content
+        case .e2ee:
+            return "Зашифрованное сообщение"
+        case .keyRequest:
+            return "Отправлен запрос ключа"
+        case .keyGrant:
+            return "Запрос ключа одобрен"
+        case .keyReject:
+            return "Запрос ключа отклонён"
+        case .keyAnnounced:
+            return "Ключ шифрования обновлён"
+        case .undefined:
+            return ""
+        }
+    }
 }

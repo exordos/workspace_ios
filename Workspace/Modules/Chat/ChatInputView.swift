@@ -23,28 +23,44 @@ struct ChatInputView: View {
             } else if let editingMessage = viewModel.editingMessage {
                 let messageUIO = MessageUIO(with: editingMessage)
                 if let messageContent = viewModel.messageContent(from: messageUIO) {
-                    VStack(alignment: .leading) {
-                        Text("Редактируемое сообщение")
-                            .foregroundStyle(Color.indicatorOrange)
-                            .font(.system(size: 12.0))
-                            .lineLimit(1)
-                        TextMessageContent(viewModel: viewModel, content: messageContent, author: nil, isOwn: true, initialMessageCreatedAt: messageUIO.createdAt)
+                    HStack {
+                        VStack(alignment: .leading) {
+                            Text("Редактируемое сообщение")
+                                .foregroundStyle(Color.indicatorOrange)
+                                .font(.system(size: 12.0))
+                                .lineLimit(1)
+                            TextMessageContent(viewModel: viewModel, content: messageContent, author: nil, isOwn: true, initialMessageCreatedAt: messageUIO.createdAt)
+                        }
+                        Spacer()
+                        Button {
+                            viewModel.clearEditingMessage()
+                        } label: {
+                            Image("cross")
+                        }
                     }
                     .padding(8.0)
-                    .background(Color.messageOwnSelectedBg)
+                    .background(Color.background)
                     .referenced()
                 }
             } else if !viewModel.quotedMessages.isEmpty {
                 if viewModel.quotedMessages.count == 1, let quotedMessage = viewModel.quotedMessages.first, let messageContent = viewModel.messageContent(from: quotedMessage.message) {
-                    VStack(alignment: .leading) {
-                        Text("Цитируемое сообщение")
-                            .foregroundStyle(Color.indicatorOrange)
-                            .font(.system(size: 12.0))
-                            .lineLimit(1)
-                        TextMessageContent(viewModel: viewModel, content: messageContent, author: nil, isOwn: true, initialMessageCreatedAt: quotedMessage.message.createdAt)
+                    HStack {
+                        VStack(alignment: .leading) {
+                            Text("Цитируемое сообщение")
+                                .foregroundStyle(Color.indicatorOrange)
+                                .font(.system(size: 12.0))
+                                .lineLimit(1)
+                            TextMessageContent(viewModel: viewModel, content: messageContent, author: nil, isOwn: true, initialMessageCreatedAt: quotedMessage.message.createdAt)
+                        }
+                        Spacer()
+                        Button {
+                            viewModel.clearQuotedMessage()
+                        } label: {
+                            Image("cross")
+                        }
                     }
                     .padding(8.0)
-                    .background(Color.messageOwnSelectedBg)
+                    .background(Color.background)
                     .referenced()
                 }
             }

@@ -10,7 +10,13 @@ import Combine
 import SwiftData
 import CryptoKit
 
-class UserProfile: ObservableObject {
+@Observable
+class UserProfile {
+
+    enum StreamOrdering: String {
+        case last
+        case unreadFirst
+    }
 
     var accessToken: String? {
         didSet {
@@ -18,7 +24,7 @@ class UserProfile: ObservableObject {
         }
     }
 
-    @Published var serverConfigs: [ServerConfig]
+    var serverConfigs: [ServerConfig]
 
     let context: ModelContext
 
@@ -54,11 +60,19 @@ class UserProfile: ObservableObject {
         }
     }
 
+    var streamOrdering: StreamOrdering {
+        didSet {
+            UserDefaults.standard.set(streamOrdering.rawValue, forKey: UserProfileUserDefaultsKey.streamOrderKey.rawValue)
+            UserDefaults.standard.synchronize()
+        }
+    }
+
     init(context: ModelContext) {
         self.context = context
         let serverConfigs = try? context.fetch(FetchDescriptor<ServerConfig>())
         self.serverConfigs = serverConfigs ?? []
         self.selectedServerUuid = UserDefaults.standard.string(forKey: UserProfileUserDefaultsKey.selectedServerConfigKey.rawValue) ?? serverConfigs?.first?.uuid
+        self.streamOrdering = StreamOrdering(rawValue: UserDefaults.standard.string(forKey: UserProfileUserDefaultsKey.streamOrderKey.rawValue) ?? "last") ?? .last
         let chatRequestPublicKey = try? KeychainService.getValueFromKeychain(for: KeychainServiceKeychainKey.chatRequestPublicKeyKey.rawValue)
         let chatRequestPrivateKey = try? KeychainService.getValueFromKeychain(for: KeychainServiceKeychainKey.chatRequestPrivateKeyKey.rawValue)
         if let chatRequestPublicKey, let chatRequestPrivateKey {
@@ -448,4 +462,5 @@ private func i2osp(_ n: Int, _ len: Int) -> Data {
 enum UserProfileUserDefaultsKey: String {
     case selectedServerConfigKey = "com.exordos.workspace.currentServerKey"
     case deviceKey = "com.exordos.workspace.deviceKey"
+    case streamOrderKey = "com.exordos.workspace.streamOrderKey"
 }

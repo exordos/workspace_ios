@@ -74,6 +74,9 @@ final class ChatViewModel: ObservableObject {
     }
 
     func onEditMessageTapped(_ messageToEdit: MessageData) {
+        if editingMessage == nil {
+            editingMessageBackupText = inputText
+        }
         editingMessage = messageToEdit
         inputText = messageContent(from: MessageUIO(with: messageToEdit)) ?? ""
         quotedMessages.removeAll()
@@ -137,6 +140,17 @@ final class ChatViewModel: ObservableObject {
         inputText = ""
         image = nil
         quotedMessages.removeAll()
+    }
+
+    func clearEditingMessage() {
+        editingMessage = nil
+        inputText = editingMessageBackupText ?? ""
+        editingMessageBackupText = nil
+    }
+
+    func clearQuotedMessage() {
+        quotedMessages.removeAll()
+        selectedQuotedMessage = nil
     }
 
     func sendMessage(with text: String, currentStream: StreamData?) {

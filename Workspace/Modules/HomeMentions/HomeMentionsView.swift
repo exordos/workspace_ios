@@ -7,10 +7,13 @@
 
 import SwiftUI
 import Combine
+import SwiftData
 
 struct HomeMentionsView: View {
 
     @ObservedObject var viewModel: HomeMentionsViewModel
+
+    @Query var users: [UserData]
 
     var body: some View {
         mainView
@@ -37,20 +40,21 @@ struct HomeMentionsView: View {
                     }
                     ForEach(sortedMessages, id: \.self) { message in
                         VStack(alignment: .leading) {
+                            let author = users.first { $0.uuid == message.authorUuid }
                             HStack(alignment: .top) {
-                                AvatarView(avatarUrn: message.author?.avatar, baseUrl: viewModel.userProfile.selectedServer?.baseUrl ?? "", color: nil, name: message.author?.displayableName ?? "", enhanceImageRequest: viewModel.apiClient.addHeaders)
+                                AvatarView(avatarUrn: author?.avatar, baseUrl: viewModel.userProfile.selectedServer?.baseUrl ?? "", color: nil, name: author?.displayableName ?? "", enhanceImageRequest: viewModel.apiClient.addHeaders)
                                     .frame(width: 40.0, height: 40.0)
                                     .clipShape(Circle())
                                     .padding(.trailing, 4.0)
                                     .padding(.top, 8.0)
                                 VStack(alignment: .leading) {
-                                    Text(message.author?.displayableName ?? "")
+                                    Text(author?.displayableName ?? "")
                                         .foregroundStyle(Color.indicatorPurple)
                                         .font(.system(size: 14, weight: .medium))
-//                                    Text(LocalizedStringKey(message.payload.content))
-//                                        .lineLimit(Int.max)
-//                                        .foregroundStyle(Color.textHeaders)
-//                                        .font(.system(size: 14))
+                                    Text(LocalizedStringKey(message.thumbnail))
+                                        .lineLimit(Int.max)
+                                        .foregroundStyle(Color.textHeaders)
+                                        .font(.system(size: 14))
                                 }
                                 Spacer()
                                 VStack {
