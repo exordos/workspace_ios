@@ -6,5 +6,6 @@
 //
 
 struct AddFolder {
-
+    var folderName = ""
+    var selectedStreams: [StreamData] = []
 }

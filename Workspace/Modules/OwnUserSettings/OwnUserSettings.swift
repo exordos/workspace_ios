@@ -6,5 +6,5 @@
 //
 
 struct OwnUserSettings {
-
+    var user: UserResponseData
 }

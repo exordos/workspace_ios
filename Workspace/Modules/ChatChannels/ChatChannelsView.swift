@@ -61,6 +61,14 @@ struct ChatChannelsView: View {
                         notArchivedStreams
                     }
                     let sortedFilteredStreams = filteredStreams.sorted {
+                        if viewModel.userProfile.streamOrdering == .unreadFirst {
+                            let firstHasUnread = $0.unreadCount > 0
+                            let secondHasUnread = $1.unreadCount > 0
+
+                            if firstHasUnread != secondHasUnread {
+                                return firstHasUnread
+                            }
+                        }
                         guard let firstMessage = $0.lastMessage else {
                             return false
                         }
@@ -103,6 +111,14 @@ struct ChatChannelsView: View {
                             LazyVStack(alignment: .leading) {
                                 let topics = viewModel.loadedTopics
                                 let sortedTopics = topics.sorted {
+                                    if viewModel.userProfile.streamOrdering == .unreadFirst {
+                                        let firstHasUnread = $0.unreadCount > 0
+                                        let secondHasUnread = $1.unreadCount > 0
+
+                                        if firstHasUnread != secondHasUnread {
+                                            return firstHasUnread
+                                        }
+                                    }
                                     guard let firstMessage = $0.lastMessage else {
                                         return false
                                     }

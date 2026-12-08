@@ -12,7 +12,7 @@ final class ProfileViewModel: ObservableObject {
 
     @Published private(set) var model: Profile
     private(set) var apiClient: APIClient
-    let userProfile: UserProfile
+    @Published var userProfile: UserProfile
     private(set) var eventHandler: EventHandler
 
     @Published var path = NavigationPath()

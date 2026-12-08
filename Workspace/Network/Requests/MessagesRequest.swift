@@ -106,19 +106,27 @@ struct MessageResponseData: Decodable, Hashable, Identifiable {
     var thumbnail: String {
         switch payload {
         case .markdown(let markdownMessage):
-            markdownMessage.content
-        case .e2ee(let e2eeMessage):
-            ""
-        case .keyRequest(let keyRequestMessage):
-            ""
-        case .keyGrant(let keyGrantMessage):
-            ""
-        case .keyReject(let keyRejectMessage):
-            ""
-        case .keyAnnounced(let keyAnnouncedMessage):
-            ""
+            let textMessageParts = MarkdownPayloadParser.parse(markdownMessage.content).compactMap {
+                switch $0 {
+                case let .plainText(text: text):
+                    return text
+                default:
+                    return nil
+                }
+            }
+            return textMessageParts.last ?? markdownMessage.content
+        case .e2ee:
+            return "Зашифрованное сообщение"
+        case .keyRequest:
+            return "Отправлен запрос ключа"
+        case .keyGrant:
+            return "Запрос ключа одобрен"
+        case .keyReject:
+            return "Запрос ключа отклонён"
+        case .keyAnnounced:
+            return "Ключ шифрования обновлён"
         case .undefined:
-            ""
+            return ""
         }
     }
 }

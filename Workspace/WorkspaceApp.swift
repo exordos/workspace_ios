@@ -39,7 +39,7 @@ struct WorkspaceApp: App {
         }
     }()
 
-    @StateObject var userProfile: UserProfile
+    var userProfile: UserProfile
 
     var viewModel: WorkspaceAppViewModel
 
@@ -55,8 +55,8 @@ struct WorkspaceApp: App {
     }
 
     init() {
-        let userProfile = UserProfile(context: sharedModelContainer.mainContext)
-        self._userProfile = StateObject(wrappedValue: userProfile)
+        self.userProfile = UserProfile(context: sharedModelContainer.mainContext)
+//        self._userProfile = StateObject(wrappedValue: userProfile)
         WorkspaceAPIClient()
         self.viewModel = WorkspaceAppViewModel(with: WorkspaceAPIClient.current, userProfile: userProfile)
     }

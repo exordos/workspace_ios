@@ -21,33 +21,6 @@ class ReferenceMessageData: Hashable, Identifiable {
     var topic: TopicData?
     var author: UserData?
 
-    var thumbnail: String {
-        switch payload {
-        case .markdown(let markdownMessage):
-            let textMessageParts = MarkdownPayloadParser.parse(markdownMessage.content).compactMap {
-                switch $0 {
-                case let .plainText(text: text):
-                    return text
-                default:
-                    return nil
-                }
-            }
-            return textMessageParts.last ?? markdownMessage.content
-        case .e2ee:
-            return "Зашифрованное сообщение"
-        case .keyRequest:
-            return "Отправлен запрос ключа"
-        case .keyGrant:
-            return "Запрос ключа одобрен"
-        case .keyReject:
-            return "Запрос ключа отклонён"
-        case .keyAnnounced:
-            return "Ключ шифрования обновлён"
-        case .undefined:
-            return ""
-        }
-    }
-
     init(with messageResonseData: MessageResponseData, stream: StreamData, topic: TopicData, author: UserData) {
         self.uuid = messageResonseData.uuid
         self.updatedAt = messageResonseData.updatedAt

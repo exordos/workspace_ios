@@ -30,7 +30,7 @@ struct TopicHeaderView: View {
                                 .font(.system(size: 14, weight: .medium))
                                 .lineLimit(1)
                                 .truncationMode(.tail)
-                            Text(lastMessage.thumbnail)
+                            Text(lastMessage.payload.thumbnail)
                                 .foregroundStyle(Color.textAdditional50)
                                 .font(.system(size: 12))
                                 .lineLimit(1)

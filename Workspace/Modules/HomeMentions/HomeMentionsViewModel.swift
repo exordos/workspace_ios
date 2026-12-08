@@ -39,13 +39,8 @@ final class HomeMentionsViewModel: ObservableObject {
                 }
             } receiveValue: { [weak self] messagesResponse in
                 guard let self else { return }
-                let messagesWithAuthor = messagesResponse.map {
-                    var messageWithAuthor = $0
-//                    let author = self.users.first(where: { $0.uuid == messageWithAuthor.authorUuid })
-//                    messageWithAuthor.author = author
-                    return messageWithAuthor
-                }
-                model.messages = messagesWithAuthor
+                
+                model.messages = messagesResponse
                 loadingState = .loaded
             }
             .store(in: &cancellables)

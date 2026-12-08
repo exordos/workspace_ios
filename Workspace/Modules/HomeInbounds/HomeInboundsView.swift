@@ -7,26 +7,24 @@
 
 import SwiftUI
 import Combine
+import SwiftData
 
 struct HomeInboundsView: View {
 
     @ObservedObject var viewModel: HomeInboundsViewModel
 
+    @Query var streams: [StreamData]
+
     var body: some View {
         mainView
             .navigationTitle("Входящие")
             .navigationBarTitleDisplayMode(.inline)
-            .onAppear {
-                viewModel.onAppear()
-            }
     }
 
     @ViewBuilder
     var mainView: some View {
-        let unreadStreams = viewModel.streams.filter { $0.activeUnreadCount > 0 }
-        if viewModel.loadingState == .loading {
-            FullScreenLoaderView()
-        } else if unreadStreams.isEmpty {
+        let unreadStreams = streams.filter { $0.activeUnreadCount > 0 }
+        if unreadStreams.isEmpty {
             VStack {
                 Text("Новых сообщений нет")
             }
@@ -53,33 +51,32 @@ struct HomeInboundsView: View {
                                 }
                             }
                             .padding(.horizontal, 12.0)
-                            if let unreadTopics = viewModel.streamTopics[stream.uuid]?.filter({ $0.activeUnreadCount > 0 }) {
-                                ForEach(unreadTopics, id: \.self) { topic in
-                                    ZStack {
-                                        HStack {
-                                            Color(hex: topic.color)
-                                                .frame(width: 3.0, height: 35.0)
-                                                .padding(.horizontal, 12.0)
-                                            Text(topic.name)
-                                                .foregroundStyle(Color.textHeaders)
-                                                .font(.system(size: 14, weight: .medium))
-                                                .lineLimit(1)
-                                                .truncationMode(.tail)
-                                            Spacer()
-                                            if topic.activeUnreadCount > 0 {
-                                                let badgeColor = topic.notificationMode == .mute ? Color.noticeDisable : Color.noticeBase
-                                                BadgeView(item: "\(topic.unreadCount)", color: badgeColor)
-                                            }
-                                        }
-                                        VStack {
-                                            Spacer()
-                                            Divider()
-                                                .background(Color.line10)
+                            let unreadTopics = stream.topics.filter({ $0.activeUnreadCount > 0 })
+                            ForEach(unreadTopics, id: \.self) { topic in
+                                ZStack {
+                                    HStack {
+                                        Color(hex: topic.color)
+                                            .frame(width: 3.0, height: 35.0)
+                                            .padding(.horizontal, 12.0)
+                                        Text(topic.name)
+                                            .foregroundStyle(Color.textHeaders)
+                                            .font(.system(size: 14, weight: .medium))
+                                            .lineLimit(1)
+                                            .truncationMode(.tail)
+                                        Spacer()
+                                        if topic.activeUnreadCount > 0 {
+                                            let badgeColor = topic.notificationMode == .mute ? Color.noticeDisable : Color.noticeBase
+                                            BadgeView(item: "\(topic.unreadCount)", color: badgeColor)
                                         }
                                     }
-                                    .frame(height: 48.0)
-                                    .padding(.horizontal, 24.0)
+                                    VStack {
+                                        Spacer()
+                                        Divider()
+                                            .background(Color.line10)
+                                    }
                                 }
+                                .frame(height: 48.0)
+                                .padding(.horizontal, 24.0)
                             }
                         }
                         .background(Color.searchBackground)

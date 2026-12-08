@@ -10,7 +10,7 @@ import Combine
 struct MainTabBarView: View {
 
     @ObservedObject var viewModel: MainTabBarViewModel
-    @ObservedObject var userProfile: UserProfile
+    var userProfile: UserProfile
 
     @State var selectedTabIndex: Int = 0
 

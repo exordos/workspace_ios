@@ -9,9 +9,10 @@ import SwiftUI
 import Combine
 
 enum ProfileRoute: Hashable {
-    case ownUserSettings
+    case ownUserSettings(UserResponseData)
     case visualSettings
     case folderSettings
+    case createFolder
     case login(isFirstOrganization: Bool)
     case otp(login: String, password: String)
     case projects
@@ -25,7 +26,9 @@ struct ProfileView: View {
         NavigationStack(path: $viewModel.path) {
             VStack(alignment: .leading) {
                 personalInformationView
-                descriptionView
+                if viewModel.eventHandler.ownUser != nil {
+                    descriptionView
+                }
                 settingsView
                 Button {
                     viewModel.logout()
@@ -40,18 +43,22 @@ struct ProfileView: View {
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: ProfileRoute.self) { route in
                 switch route {
-                case .ownUserSettings:
-                    OwnUserSettingsAssembly().assemble()
+                case let .ownUserSettings(userData):
+                    OwnUserSettingsAssembly().assemble(with: userData, and: viewModel.userProfile)
                 case .folderSettings:
-                    FolderSettingsAssembly().assemble()
+                    FolderSettingsAssembly().assemble() {
+                        viewModel.path.append(ProfileRoute.createFolder)
+                    }
                 case .visualSettings:
-                    VisualSettingsAssembly().assemble()
+                    VisualSettingsAssembly().assemble(with: viewModel.userProfile)
                 case .login:
                     LogInAssembly().assemble(with: viewModel.userProfile)
                 case let .otp(login, password):
                     OtpAssembly().assemble(login: login, password: password, userProfile: viewModel.userProfile) {
                         viewModel.path.append(ProfileRoute.projects)
                     }
+                case .createFolder:
+                    AddFolderAssembly().assemble(with: viewModel.userProfile)
                 case .projects:
                     ProjectsAssembly().assemble(with: viewModel.userProfile)
                 }
@@ -87,7 +94,9 @@ struct ProfileView: View {
                 .foregroundStyle(Color.textAdditional30)
                 .font(.system(size: 14))
             SettingsItem(imageName: "personalInfo", title: "Личная информация") {
-                viewModel.path.append(ProfileRoute.ownUserSettings)
+                if let ownUser = viewModel.eventHandler.ownUser {
+                    viewModel.path.append(ProfileRoute.ownUserSettings(ownUser))
+                }
             }
         }
         .padding(.horizontal, 12.0)

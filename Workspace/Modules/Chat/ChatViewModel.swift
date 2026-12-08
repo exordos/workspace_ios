@@ -139,6 +139,16 @@ final class ChatViewModel: ObservableObject {
         quotedMessages.removeAll()
     }
 
+    func clearEditingMessage() {
+        editingMessage = nil
+        editingMessageBackupText = nil
+    }
+
+    func clearQuotedMessage() {
+        quotedMessages.removeAll()
+        selectedQuotedMessage = nil
+    }
+
     func sendMessage(with text: String, currentStream: StreamData?) {
         guard let currentStream else { return }
 
