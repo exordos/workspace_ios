@@ -176,222 +176,256 @@ final class EventHandler {
                 if newStartIndex < messageUuids.endIndex {
                     self.loadMessagesBatch(initialData: updatedData, startIndex: newStartIndex, messageUuids: messageUuids)
                 } else {
-                    self.loadingState = .loaded
-                    self.setInitialData(updatedData)
+                    self.finishInitialLoading(with: updatedData)
                 }
             }
             .store(in: &cancellables)
     }
 
-    func setInitialData(_ initialData: InitialLoadingData) {
-        do {
-            for newUserResponseData in initialData.users {
-                let userUuid = newUserResponseData.uuid
+    private func finishInitialLoading(with initialData: InitialLoadingData) {
+        Task { [weak self] in
+            guard let self else { return }
+            do {
+                try await setInitialData(initialData)
+                loadingState = .loaded
+                start()
+            } catch is CancellationError {
+                loadingState = .initialized
+            } catch {
+                initialLoadingFailed()
+            }
+        }
+    }
+
+    func setInitialData(_ initialData: InitialLoadingData) async throws {
+        let serverUuid = userProfile.selectedServerUuid
+        let projectUuid = userProfile.selectedServer?.projectUuid
+        let clock = ContinuousClock()
+        let timeSlice: Duration = .milliseconds(12)
+        var deadline = clock.now + timeSlice
+
+        func giveInterfaceTime() async throws {
+            guard clock.now >= deadline else { return }
+            // Suspend long enough for the main run loop to process touch and display events.
+            try await Task.sleep(for: .milliseconds(2))
+            guard userProfile.selectedServerUuid == serverUuid,
+                  userProfile.selectedServer?.projectUuid == projectUuid else {
+                throw CancellationError()
+            }
+            deadline = clock.now + timeSlice
+        }
+
+        for newUserResponseData in initialData.users {
+            try await giveInterfaceTime()
+            let userUuid = newUserResponseData.uuid
+            let userFetchDescriptor = FetchDescriptor<UserData>(predicate: #Predicate{ user in
+                user.uuid == userUuid
+            })
+            let users = try userProfile.context.fetch(userFetchDescriptor)
+            let user = users.first
+            if let user {
+                user.avatar = newUserResponseData.avatar
+                user.email = newUserResponseData.email
+                user.firstName = newUserResponseData.firstName
+                user.lastName = newUserResponseData.lastName
+                user.status = newUserResponseData.status
+                user.statusEmoji = newUserResponseData.statusEmoji
+                user.statusText = newUserResponseData.statusText
+            } else {
+                let newUserData = UserData(with: newUserResponseData)
+                userProfile.context.insert(newUserData)
+            }
+        }
+
+        for newStreamResponseData in initialData.streams {
+            try await giveInterfaceTime()
+            let streamUuid = newStreamResponseData.uuid
+            let streamFetchDescriptor = FetchDescriptor<StreamData>(predicate: #Predicate{ stream in
+                stream.uuid == streamUuid
+            })
+            let streams = try userProfile.context.fetch(streamFetchDescriptor)
+            let stream = streams.first
+            if let stream {
+                stream.unreadCount = newStreamResponseData.unreadCount
+                stream.activeUnreadCount = newStreamResponseData.activeUnreadCount
+                stream.passiveUnreadCount = newStreamResponseData.passiveUnreadCount
+                stream.name = newStreamResponseData.name
+                stream.isArchived = newStreamResponseData.isArchived
+                stream.currentEncryptionKeyUuid = newStreamResponseData.currentEncryptionKeyUuid
+                stream.notificationMode = newStreamResponseData.notificationMode
+                stream.role = newStreamResponseData.role
+                stream.avatar = newStreamResponseData.avatar
+            } else {
+                let newStreamData = StreamData(from: newStreamResponseData)
+                if let directUserUuid = newStreamResponseData.directUserUuid {
+                    let userFetchDescriptor = FetchDescriptor<UserData>(predicate: #Predicate{ user in
+                        user.uuid == directUserUuid
+                    })
+                    let users = try? userProfile.context.fetch(userFetchDescriptor)
+                    let directUser = users?.first
+                    newStreamData.directUser = directUser
+                }
+                userProfile.context.insert(newStreamData)
+            }
+        }
+
+        for newTopicResponseData in initialData.topics {
+            try await giveInterfaceTime()
+            let topicUuid = newTopicResponseData.uuid
+            let topicFetchDescriptor = FetchDescriptor<TopicData>(predicate: #Predicate{ topic in
+                topic.uuid == topicUuid
+            })
+            let topic = try userProfile.context.fetch(topicFetchDescriptor).first
+            if let topic {
+                topic.isDefault = newTopicResponseData.isDefault
+                topic.isDone = newTopicResponseData.isDone
+                topic.color = newTopicResponseData.color
+                topic.unreadCount = newTopicResponseData.unreadCount
+                let notificationMode: TopicNotificationMode
+                switch newTopicResponseData.notificationMode {
+                case .default:
+                    notificationMode = .default
+                case .follow:
+                    notificationMode = .follow
+                case .mute:
+                    notificationMode = .mute
+                case .unmute:
+                    notificationMode = .unmute
+                }
+                topic.notificationMode = notificationMode
+            } else {
+                let streamUuid = newTopicResponseData.streamUuid
+                let streamFetchDescriptor = FetchDescriptor<StreamData>(predicate: #Predicate{ stream in
+                    stream.uuid == streamUuid
+                })
+                let streams = try? userProfile.context.fetch(streamFetchDescriptor)
+                let stream = streams?.first
+                if let stream {
+                    let newTopicData = TopicData(from: newTopicResponseData, stream: stream)
+                    userProfile.context.insert(newTopicData)
+                }
+            }
+        }
+
+        try userProfile.context.save()
+
+        for newMessageResponseData in initialData.messages {
+            try await giveInterfaceTime()
+            addReferenceMessage(with: newMessageResponseData)
+        }
+
+        for newStreamBindingResponseData in initialData.streamBindings {
+            try await giveInterfaceTime()
+            let streamBindingUuid = newStreamBindingResponseData.uuid
+            let streamBindingFetchDescriptor = FetchDescriptor<StreamBindingData>(predicate: #Predicate{ streamBinding in
+                streamBinding.uuid == streamBindingUuid
+            })
+            let streamBindings = try userProfile.context.fetch(streamBindingFetchDescriptor)
+            let streamBinding = streamBindings.first
+            if let streamBinding {
+                streamBinding.role = newStreamBindingResponseData.role
+            } else {
+                let streamUuid = newStreamBindingResponseData.streamUuid
+                let streamFetchDescriptor = FetchDescriptor<StreamData>(predicate: #Predicate{ stream in
+                    stream.uuid == streamUuid
+                })
+                let streams = try userProfile.context.fetch(streamFetchDescriptor)
+
+                let stream = streams.first
+
+                let userUuid = newStreamBindingResponseData.userUuid
                 let userFetchDescriptor = FetchDescriptor<UserData>(predicate: #Predicate{ user in
                     user.uuid == userUuid
                 })
                 let users = try userProfile.context.fetch(userFetchDescriptor)
                 let user = users.first
-                if let user {
-                    user.avatar = newUserResponseData.avatar
-                    user.email = newUserResponseData.email
-                    user.firstName = newUserResponseData.firstName
-                    user.lastName = newUserResponseData.lastName
-                    user.status = newUserResponseData.status
-                    user.statusEmoji = newUserResponseData.statusEmoji
-                    user.statusText = newUserResponseData.statusText
-                } else {
-                    let newUserData = UserData(with: newUserResponseData)
-                    userProfile.context.insert(newUserData)
+
+                if let stream, let user {
+                    let newStreamBindingData = StreamBindingData(uuid: newStreamBindingResponseData.uuid, role: newStreamBindingResponseData.role, stream: stream, user: user)
+                    userProfile.context.insert(newStreamBindingData)
                 }
             }
+        }
 
-            for newStreamResponseData in initialData.streams {
-                let streamUuid = newStreamResponseData.uuid
+        for newMessageReactionResponseData in initialData.messageReactions {
+            try await giveInterfaceTime()
+            let messageReactionUuid = newMessageReactionResponseData.uuid
+            let messageReactionFetchDescriptor = FetchDescriptor<MessageReactionData>(predicate: #Predicate{ messageReaction in
+                messageReaction.uuid == messageReactionUuid
+            })
+            let messageReactions = try userProfile.context.fetch(messageReactionFetchDescriptor)
+            let messageReaction = messageReactions.first
+            if messageReaction == nil {
+                let userUuid = newMessageReactionResponseData.userUuid
+                let userFetchDescriptor = FetchDescriptor<UserData>(predicate: #Predicate{ user in
+                    user.uuid == userUuid
+                })
+                let users = try userProfile.context.fetch(userFetchDescriptor)
+                let user = users.first
+
+                if let user {
+                    let newMessageReactionData = MessageReactionData(with: newMessageReactionResponseData, user: user)
+                    userProfile.context.insert(newMessageReactionData)
+                }
+            }
+        }
+
+        for folderResponseData in initialData.folders {
+            try await giveInterfaceTime()
+            processFolder(folderResponseData)
+        }
+
+        for newDraftResponseData in initialData.drafts {
+            try await giveInterfaceTime()
+            let draftUuid = newDraftResponseData.uuid
+            let draftFetchDescriptor = FetchDescriptor<DraftData>(predicate: #Predicate{ draft in
+                draft.uuid == draftUuid
+            })
+            let drafts = try userProfile.context.fetch(draftFetchDescriptor)
+            let draft = drafts.first
+            if let draft {
+                let payload: MessagePayload
+                switch newDraftResponseData.payload {
+                case let .e2ee(e2eePayload):
+                    payload = .e2ee(.init(kind: .e2ee, content: e2eePayload.content, keyUuid: e2eePayload.keyUuid))
+                case let .keyAnnounced(keyAnnouncedPayload):
+                    payload = .keyAnnounced(.init(kind: .keyAnnounced, keyUuid: keyAnnouncedPayload.keyUuid))
+                case let .keyGrant(keyGrantPayload):
+                    payload = .keyGrant(.init(kind: .keyGrant, keyUuid: keyGrantPayload.keyUuid, requestMessageUuid: keyGrantPayload.requestMessageUuid, senderDeviceId: keyGrantPayload.senderDeviceId, recipientDeviceId: keyGrantPayload.recipientDeviceId, content: keyGrantPayload.content))
+                case let .keyReject(keyRejectPayload):
+                    payload = .keyReject(.init(kind: .keyReject, keyUuid: keyRejectPayload.keyUuid, requestMessageUuid: keyRejectPayload.requestMessageUuid, senderDeviceId: keyRejectPayload.senderDeviceId, recipientDeviceId: keyRejectPayload.recipientDeviceId))
+                case let .keyRequest(keyRequestPayload):
+                    payload = .keyRequest(.init(kind: .keyRequest, keyUuid: keyRequestPayload.keyUuid, deviceId: keyRequestPayload.deviceId, deviceName: keyRequestPayload.deviceName, publicKey: keyRequestPayload.publicKey))
+                case let .markdown(markdownPayload):
+                    payload = .markdown(.init(kind: .markdown, content: markdownPayload.content))
+                case .undefined:
+                    payload = .undefined
+                }
+                draft.payload = payload
+                draft.revision = newDraftResponseData.revision
+                draft.updatedAt = newDraftResponseData.updatedAt
+            } else {
+                let streamUuid = newDraftResponseData.streamUuid
                 let streamFetchDescriptor = FetchDescriptor<StreamData>(predicate: #Predicate{ stream in
                     stream.uuid == streamUuid
                 })
                 let streams = try userProfile.context.fetch(streamFetchDescriptor)
                 let stream = streams.first
-                if let stream {
-                    stream.unreadCount = newStreamResponseData.unreadCount
-                    stream.activeUnreadCount = newStreamResponseData.activeUnreadCount
-                    stream.passiveUnreadCount = newStreamResponseData.passiveUnreadCount
-                    stream.name = newStreamResponseData.name
-                    stream.isArchived = newStreamResponseData.isArchived
-                    stream.currentEncryptionKeyUuid = newStreamResponseData.currentEncryptionKeyUuid
-                    stream.notificationMode = newStreamResponseData.notificationMode
-                    stream.role = newStreamResponseData.role
-                    stream.avatar = newStreamResponseData.avatar
-                } else {
-                    let newStreamData = StreamData(from: newStreamResponseData)
-                    if let directUserUuid = newStreamResponseData.directUserUuid {
-                        let userFetchDescriptor = FetchDescriptor<UserData>(predicate: #Predicate{ user in
-                            user.uuid == directUserUuid
-                        })
-                        let users = try? userProfile.context.fetch(userFetchDescriptor)
-                        let directUser = users?.first
-                        newStreamData.directUser = directUser
-                    }
-                    userProfile.context.insert(newStreamData)
-                }
-            }
 
-            for newTopicResponseData in initialData.topics {
-                let topicUuid = newTopicResponseData.uuid
+                let topicUuid = newDraftResponseData.topicUuid
                 let topicFetchDescriptor = FetchDescriptor<TopicData>(predicate: #Predicate{ topic in
                     topic.uuid == topicUuid
                 })
                 let topic = try userProfile.context.fetch(topicFetchDescriptor).first
-                if let topic {
-                    topic.isDefault = newTopicResponseData.isDefault
-                    topic.isDone = newTopicResponseData.isDone
-                    topic.color = newTopicResponseData.color
-                    topic.unreadCount = newTopicResponseData.unreadCount
-                    let notificationMode: TopicNotificationMode
-                    switch newTopicResponseData.notificationMode {
-                    case .default:
-                        notificationMode = .default
-                    case .follow:
-                        notificationMode = .follow
-                    case .mute:
-                        notificationMode = .mute
-                    case .unmute:
-                        notificationMode = .unmute
-                    }
-                    topic.notificationMode = notificationMode
-                } else {
-                    let streamUuid = newTopicResponseData.streamUuid
-                    let streamFetchDescriptor = FetchDescriptor<StreamData>(predicate: #Predicate{ stream in
-                        stream.uuid == streamUuid
-                    })
-                    let streams = try? userProfile.context.fetch(streamFetchDescriptor)
-                    let stream = streams?.first
-                    if let stream {
-                        let newTopicData = TopicData(from: newTopicResponseData, stream: stream)
-                        userProfile.context.insert(newTopicData)
-                    }
+
+                if let stream, let topic {
+                    let newDraft = DraftData(with: newDraftResponseData, stream: stream, topic: topic)
+                    userProfile.context.insert(newDraft)
                 }
             }
-
-            try userProfile.context.save()
-
-            for newMessageResponseData in initialData.messages {
-                addReferenceMessage(with: newMessageResponseData)
-            }
-
-            for newStreamBindingResponseData in initialData.streamBindings {
-                let streamBindingUuid = newStreamBindingResponseData.uuid
-                let streamBindingFetchDescriptor = FetchDescriptor<StreamBindingData>(predicate: #Predicate{ streamBinding in
-                    streamBinding.uuid == streamBindingUuid
-                })
-                let streamBindings = try userProfile.context.fetch(streamBindingFetchDescriptor)
-                let streamBinding = streamBindings.first
-                if let streamBinding {
-                    streamBinding.role = newStreamBindingResponseData.role
-                } else {
-                    let streamUuid = newStreamBindingResponseData.streamUuid
-                    let streamFetchDescriptor = FetchDescriptor<StreamData>(predicate: #Predicate{ stream in
-                        stream.uuid == streamUuid
-                    })
-                    let streams = try userProfile.context.fetch(streamFetchDescriptor)
-
-                    let stream = streams.first
-
-                    let userUuid = newStreamBindingResponseData.userUuid
-                    let userFetchDescriptor = FetchDescriptor<UserData>(predicate: #Predicate{ user in
-                        user.uuid == userUuid
-                    })
-                    let users = try userProfile.context.fetch(userFetchDescriptor)
-                    let user = users.first
-
-                    if let stream, let user {
-                        let newStreamBindingData = StreamBindingData(uuid: newStreamBindingResponseData.uuid, role: newStreamBindingResponseData.role, stream: stream, user: user)
-                        userProfile.context.insert(newStreamBindingData)
-                    }
-                }
-            }
-
-            for newMessageReactionResponseData in initialData.messageReactions {
-                let messageReactionUuid = newMessageReactionResponseData.uuid
-                let messageReactionFetchDescriptor = FetchDescriptor<MessageReactionData>(predicate: #Predicate{ messageReaction in
-                    messageReaction.uuid == messageReactionUuid
-                })
-                let messageReactions = try userProfile.context.fetch(messageReactionFetchDescriptor)
-                let messageReaction = messageReactions.first
-                if messageReaction == nil {
-                    let userUuid = newMessageReactionResponseData.userUuid
-                    let userFetchDescriptor = FetchDescriptor<UserData>(predicate: #Predicate{ user in
-                        user.uuid == userUuid
-                    })
-                    let users = try userProfile.context.fetch(userFetchDescriptor)
-                    let user = users.first
-
-                    if let user {
-                        let newMessageReactionData = MessageReactionData(with: newMessageReactionResponseData, user: user)
-                        userProfile.context.insert(newMessageReactionData)
-                    }
-                }
-            }
-
-            for folderResponseData in initialData.folders {
-                processFolder(folderResponseData)
-            }
-
-            for newDraftResponseData in initialData.drafts {
-                let draftUuid = newDraftResponseData.uuid
-                let draftFetchDescriptor = FetchDescriptor<DraftData>(predicate: #Predicate{ draft in
-                    draft.uuid == draftUuid
-                })
-                let drafts = try userProfile.context.fetch(draftFetchDescriptor)
-                let draft = drafts.first
-                if let draft {
-                    let payload: MessagePayload
-                    switch newDraftResponseData.payload {
-                    case let .e2ee(e2eePayload):
-                        payload = .e2ee(.init(kind: .e2ee, content: e2eePayload.content, keyUuid: e2eePayload.keyUuid))
-                    case let .keyAnnounced(keyAnnouncedPayload):
-                        payload = .keyAnnounced(.init(kind: .keyAnnounced, keyUuid: keyAnnouncedPayload.keyUuid))
-                    case let .keyGrant(keyGrantPayload):
-                        payload = .keyGrant(.init(kind: .keyGrant, keyUuid: keyGrantPayload.keyUuid, requestMessageUuid: keyGrantPayload.requestMessageUuid, senderDeviceId: keyGrantPayload.senderDeviceId, recipientDeviceId: keyGrantPayload.recipientDeviceId, content: keyGrantPayload.content))
-                    case let .keyReject(keyRejectPayload):
-                        payload = .keyReject(.init(kind: .keyReject, keyUuid: keyRejectPayload.keyUuid, requestMessageUuid: keyRejectPayload.requestMessageUuid, senderDeviceId: keyRejectPayload.senderDeviceId, recipientDeviceId: keyRejectPayload.recipientDeviceId))
-                    case let .keyRequest(keyRequestPayload):
-                        payload = .keyRequest(.init(kind: .keyRequest, keyUuid: keyRequestPayload.keyUuid, deviceId: keyRequestPayload.deviceId, deviceName: keyRequestPayload.deviceName, publicKey: keyRequestPayload.publicKey))
-                    case let .markdown(markdownPayload):
-                        payload = .markdown(.init(kind: .markdown, content: markdownPayload.content))
-                    case .undefined:
-                        payload = .undefined
-                    }
-                    draft.payload = payload
-                    draft.revision = newDraftResponseData.revision
-                    draft.updatedAt = newDraftResponseData.updatedAt
-                } else {
-                    let streamUuid = newDraftResponseData.streamUuid
-                    let streamFetchDescriptor = FetchDescriptor<StreamData>(predicate: #Predicate{ stream in
-                        stream.uuid == streamUuid
-                    })
-                    let streams = try userProfile.context.fetch(streamFetchDescriptor)
-                    let stream = streams.first
-
-                    let topicUuid = newDraftResponseData.topicUuid
-                    let topicFetchDescriptor = FetchDescriptor<TopicData>(predicate: #Predicate{ topic in
-                        topic.uuid == topicUuid
-                    })
-                    let topic = try userProfile.context.fetch(topicFetchDescriptor).first
-
-                    if let stream, let topic {
-                        let newDraft = DraftData(with: newDraftResponseData, stream: stream, topic: topic)
-                        userProfile.context.insert(newDraft)
-                    }
-                }
-            }
-
-            try userProfile.context.save()
-            start()
-        } catch {
-            print(error)
         }
+
+        try userProfile.context.save()
     }
 
     func addReferenceMessage(with newMessageResponseData: MessageResponseData) {
