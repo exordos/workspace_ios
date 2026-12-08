@@ -110,7 +110,7 @@ struct StreamInfoView: View {
         guard let currentStream = currentStreamArray.first else { return "" }
         let bindedUsers = currentStream.streamBindings.compactMap(\.user)
         let onlineBindedUsersCount = bindedUsers.count { $0.status == "active" }
-        return "\(bindedUsers.count) участников, \(onlineBindedUsersCount) онлайн"
+        return String(localized: "\(bindedUsers.count) members, \(onlineBindedUsersCount) online")
     }
 }
 

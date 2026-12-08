@@ -68,9 +68,9 @@ class UserData: Hashable, Identifiable {
     var statusString: String {
         switch status {
         case "active":
-            "В сети"
+            String(localized: "В сети")
         default:
-            "Не в сети"
+            String(localized: "Не в сети")
         }
     }
 }
