@@ -12,6 +12,7 @@ struct ChatHeaderView: View {
     @ObservedObject var viewModel: ChatChannelsViewModel
 
     var body: some View {
+        let lastMessage = stream.lastMessage
         ZStack {
             HStack {
                 AvatarView(avatarUrn: stream.avatarString, baseUrl: viewModel.userProfile.selectedServer?.baseUrl ?? "", color: stream.color, name: stream.name, enhanceImageRequest: viewModel.apiClient.addHeaders)
@@ -24,7 +25,7 @@ struct ChatHeaderView: View {
                         .font(.system(size: 14, weight: .medium))
                         .lineLimit(1)
                         .truncationMode(.tail)
-                    if let lastMessage = stream.lastMessage {
+                    if let lastMessage {
                         HStack {
                             Text(lastMessage.author?.displayableName ?? "Пользователь")
                                 .foregroundStyle(Color.textHeaders)
@@ -47,7 +48,7 @@ struct ChatHeaderView: View {
                         BadgeView(item: "\(unreadCount)", color: badgeColor)
                     }
                     Spacer()
-                    if let lastMessage = stream.lastMessage {
+                    if let lastMessage {
                         Text(DateFormatter.timeFormatter.string(from: lastMessage.createdAt))
                             .foregroundStyle(Color.messageTimeColor)
                             .font(.system(size: 12))
