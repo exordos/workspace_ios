@@ -72,20 +72,20 @@ struct ChatMessageView: View {
             if let author = message.author {
                 KeyRequestMessageView(viewModel: viewModel, payload: keyRequestPayload, author: author, messageUuid: message.uuid, streamUuid: viewModel.model.streamUuid)
             } else {
-                Text("Данное сообщение не поддерживается в Workspace")
+                Text("Workspace doesn’t support this message.")
             }
         case .keyGrant:
             if let referenceMessage, case let .keyRequest(payload) = referenceMessage.payload {
                 KeyGrantMessageView(viewModel: viewModel, request: referenceMessage, grant: message, requestPayload: payload)
             } else {
-                Text("Данное сообщение не поддерживается в Workspace")
+                Text("Workspace doesn’t support this message.")
             }
         case let .keyReject(keyRejectPayload):
             KeyRejectMessageView(viewModel: viewModel, payload: keyRejectPayload)
         case let .keyAnnounced(keyAnnouncedPayload):
             KeyAnnouncedMessageView(viewModel: viewModel, payload: keyAnnouncedPayload)
         case .undefined:
-            Text("Данное сообщение не поддерживается в Workspace")
+            Text("Workspace doesn’t support this message.")
         }
     }
 }

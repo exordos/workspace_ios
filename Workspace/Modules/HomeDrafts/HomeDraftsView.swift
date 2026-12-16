@@ -17,7 +17,7 @@ struct HomeDraftsView: View {
 
     var body: some View {
         mainView
-            .navigationTitle("Черновики")
+            .navigationTitle("Drafts")
             .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -25,7 +25,7 @@ struct HomeDraftsView: View {
     var mainView: some View {
         if drafts.isEmpty {
             VStack {
-                Text("Черновиков нет")
+                Text("No drafts")
             }
         } else {
             ScrollView {
@@ -33,7 +33,7 @@ struct HomeDraftsView: View {
                     ForEach(drafts, id: \.self) { draft in
                         VStack(alignment: .leading) {
                                 HStack(spacing: 8.0) {
-                                    Text("Канал")
+                                    Text("Channel")
                                         .font(.system(size: 14.0))
                                         .foregroundStyle(Color.textHeaders)
                                         .padding(.horizontal, 8.0)
@@ -49,7 +49,7 @@ struct HomeDraftsView: View {
                                         .font(.system(size: 14.0, weight: .medium))
                                         .foregroundStyle(Color.textHeaders)
                                 }
-                            Text(LocalizedStringKey(draft.payload.thumbnail))
+                            Text(MarkdownPayloadParser.inlineText(draft.payload.thumbnail))
                                 .lineLimit(Int.max)
                                 .foregroundStyle(Color.textHeaders)
                                 .font(.system(size: 14))

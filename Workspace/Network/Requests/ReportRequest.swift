@@ -23,15 +23,15 @@ struct ReportRequest: APIRequest {
         var description: String {
             switch self {
             case .spam:
-                return "Спам"
+                return String(localized: "Spam")
             case .fraud:
-                return "Мошенничество"
+                return String(localized: "Fraud")
             case .harassment:
-                return "Непристойное поведение"
+                return String(localized: "Harassment")
             case .inappropriateContent:
-                return "Недопустимый контент"
+                return String(localized: "Inappropriate Content")
             case .other:
-                return "Другое"
+                return String(localized: "Other")
             }
         }
     }

@@ -9,7 +9,7 @@ import SwiftUI
 struct SettingsItem: View {
 
     let imageName: String
-    let title: String
+    let title: LocalizedStringKey
     let onTap: () -> Void
 
     var body: some View {

@@ -63,7 +63,7 @@ struct ChatView: View {
                                                 AddReactionButton(emoji: "😀", messageUuid: message.uuid, onTap: viewModel.didTapAddReaction)
                                                 AddReactionButton(emoji: "❤️", messageUuid: message.uuid, onTap: viewModel.didTapAddReaction)
                                             }
-                                            Menu("Добавить реакцию") {
+                                            Menu("Add Reaction") {
                                                 ControlGroup {
                                                     AddReactionButton(emoji: "✍️", messageUuid: message.uuid, onTap: viewModel.didTapAddReaction)
                                                     AddReactionButton(emoji: "🫡", messageUuid: message.uuid, onTap: viewModel.didTapAddReaction)
@@ -78,16 +78,16 @@ struct ChatView: View {
                                             Button {
                                                 viewModel.onInitialQuoteMessageTapped(message)
                                             } label: {
-                                                Text("Ответить")
+                                                Text("Reply")
                                             }
                                             if message.isOwn {
                                                 Button {
                                                     viewModel.onEditMessageTapped(message)
                                                 } label: {
-                                                    Text("Редактировать")
+                                                    Text("Edit")
                                                 }
                                             }
-                                            Button("Пожаловаться", systemImage: "", role: .destructive) {
+                                            Button("Report", systemImage: "", role: .destructive) {
                                                 messageToReport = message
                                             }
                                         }
@@ -106,7 +106,7 @@ struct ChatView: View {
                 .background(Color.background)
             }
             if viewModel.shouldRequestEncryptionKey(for: currentStreamArray.first) {
-                PrimaryButton(title: "Запросить ключ") {
+                PrimaryButton(title: "Request Key") {
                     viewModel.sendEncryptedKeyRequest(with: currentStreamArray.first)
                 }
                 .padding(12.0)
@@ -121,7 +121,7 @@ struct ChatView: View {
         }
         .alertError(errorText: $viewModel.reportActionResult)
         .toolbar(.hidden, for: .tabBar)
-        .navigationTitle(currentStreamArray.first?.name ?? "Диалог")
+        .navigationTitle(currentStreamArray.first?.name ?? String(localized: "Conversation"))
         .toolbar {
             if let currentStream = currentStreamArray.first, !currentStream.hasEncryption {
                 Button {
@@ -136,7 +136,7 @@ struct ChatView: View {
                 Image("streamInfo")
             }
         }
-        .confirmationDialog("Выберите причину", item: $messageToReport, actions: { messageToReport in
+        .confirmationDialog("Choose a Reason", item: $messageToReport, actions: { messageToReport in
             Button(ReportRequest.Reason.spam.description) {
                 viewModel.onReportTap(messageUuid: messageToReport.uuid, reason: .spam)
             }
@@ -152,9 +152,9 @@ struct ChatView: View {
             Button(ReportRequest.Reason.other.description) {
                 viewModel.onReportTap(messageUuid: messageToReport.uuid, reason: .other)
             }
-            Button("Отмена", role: .cancel) {}
+            Button("Cancel", role: .cancel) {}
         }, message: { _ in
-            Text("Выберите причину")
+            Text("Choose a Reason")
         })
         .fullScreenCover(item: $viewModel.jitsiNameItem) { item in
             JitsiMeetViewWrapper(room: item.jitsiName) {

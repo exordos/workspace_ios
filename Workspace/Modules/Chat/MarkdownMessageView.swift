@@ -214,7 +214,7 @@ struct TextMessageContent: View {
                 case let .quote(displayName: displayName, uuid: uuid, text: text):
                     QuotedMessagePartView(viewModel: viewModel, content: content, author: author, isOwn: isOwn, quotedMessageUuid: uuid, initialMessageCreatedAt: initialMessageCreatedAt)
                 case let .plainText(text: text):
-                    Text(LocalizedStringKey(text))
+                    Text(MarkdownPayloadParser.inlineText(text))
                         .lineLimit(Int.max)
                         .foregroundStyle(Color.textHeaders)
                         .font(.system(size: 14))
@@ -232,10 +232,10 @@ struct CallMessageView: View {
     var body: some View {
         VStack(alignment: .trailing) {
             HStack {
-                Text("Звонок")
+                Text("Call")
                     .foregroundStyle(Color.indicatorGreen)
                     .font(.system(size: 14, weight: .medium))
-                Text(LocalizedStringKey(roomName))
+                Text(roomName)
                     .lineLimit(1)
                     .truncationMode(.tail)
                     .foregroundStyle(Color.textHeaders)
@@ -301,7 +301,7 @@ struct QuotedMessagePartView: View {
 
         if let messageUIO, messageUIO.createdAt < initialMessageCreatedAt, let messageContent = viewModel.messageContent(from: messageUIO) {
             VStack(alignment: .leading) {
-                Text(messageUIO.authorName ?? "Цитируемое сообщение")
+                Text(messageUIO.authorName ?? String(localized: "Quoted message"))
                     .foregroundStyle(Color.indicatorOrange)
                     .font(.system(size: 12.0))
                     .lineLimit(1)
@@ -336,6 +336,12 @@ extension View {
 }
 
 enum MarkdownPayloadParser {
+    // User messages can exactly match a UI key. Parse formatting without looking up a translation.
+    static func inlineText(_ text: String) -> AttributedString {
+        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
+        return (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
+    }
+
     private static let imageRegex = try! NSRegularExpression(
         pattern: #"!\[((?:\\.|[^\]\\])*)\]\((urn:image:[^)]+)\)"#
     )

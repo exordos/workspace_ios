@@ -25,7 +25,7 @@ struct AddFolderView: View {
                     }
                 }
             }
-            PrimaryButton(title: "Создать", action: viewModel.createButtonTapped)
+            PrimaryButton(title: "Create", action: viewModel.createButtonTapped)
         }
         .padding(.horizontal, 12.0)
         .showLoader(viewModel.loadingState == .loading)
@@ -68,7 +68,7 @@ struct FolderStreamView: View {
                                 .truncationMode(.tail)
                             if let lastMessage = stream.lastMessage {
                                 HStack {
-                                    Text(lastMessage.author?.displayableName ?? "Пользователь")
+                                    Text(lastMessage.author?.displayableName ?? String(localized: "User"))
                                         .foregroundStyle(Color.textHeaders)
                                         .font(.system(size: 14, weight: .medium))
                                         .lineLimit(1)

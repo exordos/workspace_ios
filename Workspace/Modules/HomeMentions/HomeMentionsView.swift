@@ -17,7 +17,7 @@ struct HomeMentionsView: View {
 
     var body: some View {
         mainView
-            .navigationTitle("Упоминания")
+            .navigationTitle("Mentions")
             .navigationBarTitleDisplayMode(.inline)
             .onAppear {
                 viewModel.onAppear()
@@ -30,7 +30,7 @@ struct HomeMentionsView: View {
             FullScreenLoaderView()
         } else if viewModel.model.messages.isEmpty {
             VStack {
-                Text("Упоминаний нет")
+                Text("No mentions")
             }
         } else {
             ScrollView {
@@ -51,7 +51,7 @@ struct HomeMentionsView: View {
                                     Text(author?.displayableName ?? "")
                                         .foregroundStyle(Color.indicatorPurple)
                                         .font(.system(size: 14, weight: .medium))
-                                    Text(LocalizedStringKey(message.thumbnail))
+                                    Text(MarkdownPayloadParser.inlineText(message.thumbnail))
                                         .lineLimit(Int.max)
                                         .foregroundStyle(Color.textHeaders)
                                         .font(.system(size: 14))

@@ -15,11 +15,11 @@ struct OwnUserSettingsView: View {
     var body: some View {
         VStack(alignment: .leading) {
             statusView
-            PersonalInformationItemView(imageName: "userId", title: "ID пользователя", value: viewModel.model.user.uuid)
+            PersonalInformationItemView(imageName: "userId", title: "User ID", value: viewModel.model.user.uuid)
             PersonalInformationItemView(imageName: "email", title: "Email", value: viewModel.model.user.email ?? "-")
             Spacer()
         }
-        .navigationTitle("Личная информация")
+        .navigationTitle("Personal Information")
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -35,7 +35,7 @@ struct OwnUserSettingsView: View {
                     .font(.system(size: 20, weight: .medium))
                     .lineLimit(1)
                     .truncationMode(.tail)
-                Text("В сети")
+                Text("Online")
                     .foregroundStyle(Color.indicatorGreen)
                     .font(.system(size: 12))
                     .lineLimit(1)
@@ -48,7 +48,7 @@ struct OwnUserSettingsView: View {
 
 struct PersonalInformationItemView: View {
     let imageName: String
-    let title: String
+    let title: LocalizedStringKey
     let value: String
 
     var body: some View {

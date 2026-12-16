@@ -70,9 +70,9 @@ struct UserResponseData: Decodable, Hashable, Identifiable {
     var statusString: String {
         switch status {
         case "active":
-            String(localized: "В сети")
+            String(localized: "Online")
         default:
-            String(localized: "Не в сети")
+            String(localized: "Offline")
         }
     }
 }

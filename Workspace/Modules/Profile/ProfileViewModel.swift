@@ -21,7 +21,7 @@ final class ProfileViewModel: ObservableObject {
 
     @Published var path = NavigationPath()
 
-    let baseUrlFieldViewModel = CommonInputViewModel(with: "Адрес организации", isRequired: false, keyBoardType: .emailAddress, textContentType: .username)
+    let baseUrlFieldViewModel = CommonInputViewModel(with: "Organization address", isRequired: false, keyBoardType: .emailAddress, textContentType: .username)
 
     init(apiClient: APIClient, model: Profile, userProfile: UserProfile, eventHandler: EventHandler, onServerSwitch: @escaping (ServerConfig) -> Void) {
         self.apiClient = apiClient
@@ -45,7 +45,7 @@ final class ProfileViewModel: ObservableObject {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] completion in
                 if case .failure = completion {
-                    self?.actionErrorResult = "Данный сервер не настроен для работы с Workspace. Обратитесь к администратору"
+                    self?.actionErrorResult = "This server isn’t configured for Workspace. Contact your administrator."
                 }
                 self?.loadingState = .loaded
             } receiveValue: { [weak self] response in

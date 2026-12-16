@@ -19,7 +19,7 @@ final class CreateStreamViewModel: ObservableObject {
 
     private var cancellables: Set<AnyCancellable> = []
 
-    let streamNameFieldViewModel = CommonInputViewModel(with: "Название стрима", isRequired: false, isPassword: false)
+    let streamNameFieldViewModel = CommonInputViewModel(with: "Stream name", isRequired: false, isPassword: false)
 
     init(apiClient: APIClient, model: CreateStream, userProfile: UserProfile, eventHandler: EventHandler, onSuccess: @escaping (String, String) -> Void) {
         self.apiClient = apiClient

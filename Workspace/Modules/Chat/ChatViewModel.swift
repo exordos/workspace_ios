@@ -132,7 +132,8 @@ final class ChatViewModel: ObservableObject {
             textToSend += inputText
         } else {
             for quotedMessage in quotedMessages {
-                textToSend += "[\(quotedMessage.message.authorName ?? "Пользователь")](urn:quote:\(quotedMessage.message.uuid))\n\n\(quotedMessage.text)"
+                let author = quotedMessage.message.authorName ?? String(localized: "User")
+                textToSend += "[\(author)](urn:quote:\(quotedMessage.message.uuid))\n\n\(quotedMessage.text)"
             }
         }
         if !textToSend.isEmpty {
@@ -259,7 +260,7 @@ final class ChatViewModel: ObservableObject {
                     return nil
                 }
             }
-            return textMessageParts.last ?? "Cообщение не найдено"
+            return textMessageParts.last ?? String(localized: "Message not found")
         case let .e2ee(e2eePayload):
             if let text = decryptedMessage(from: e2eePayload, currentStreamUuid: model.streamUuid) {
                 let textMessageParts = MarkdownPayloadParser.parse(text).compactMap {
@@ -270,20 +271,20 @@ final class ChatViewModel: ObservableObject {
                         return nil
                     }
                 }
-                return textMessageParts.last ?? "Cообщение не найдено"
+                return textMessageParts.last ?? String(localized: "Message not found")
             } else {
-                return "Зашифрованное сообщение"
+                return String(localized: "Encrypted message")
             }
         case .keyRequest:
-            return "Ключ запрошен"
+            return String(localized: "Key requested")
         case .keyGrant:
-            return "Запрос ключа одобрен"
+            return String(localized: "Key request approved")
         case .keyReject:
-            return "Запрос ключа отклонён"
+            return String(localized: "Key request declined")
         case .keyAnnounced:
-            return "Установлен новый ключ"
+            return String(localized: "New key installed")
         case .undefined:
-            return "Данное сообщение не поддерживается в текущей версии Workspace"
+            return String(localized: "This version of Workspace doesn’t support this message.")
         }
     }
 
@@ -292,7 +293,7 @@ final class ChatViewModel: ObservableObject {
         case let .markdown(markdown):
             return markdown.content
         case let .e2ee(e2eePayload):
-            return decryptedMessage(from: e2eePayload, currentStreamUuid: model.streamUuid) ?? "Зашифрованное сообщение"
+            return decryptedMessage(from: e2eePayload, currentStreamUuid: model.streamUuid) ?? String(localized: "Encrypted message")
         default:
             return nil
         }
@@ -327,11 +328,13 @@ final class ChatViewModel: ObservableObject {
     }
 
     func keyGrantMessage(for grantMessageData: MessageData, request: MessageData, requestPayload: MessagePayload.KeyRequest) -> String {
-        return "\(grantMessageData.author?.displayableName ?? "Администратор") отправил ключ шифрования \(request.author?.displayableName ?? "Пользователю") для устройства \(requestPayload.deviceName)"
+        let sender = grantMessageData.author?.displayableName ?? String(localized: "An administrator")
+        let recipient = request.author?.displayableName ?? String(localized: "the user")
+        return String(localized: "\(sender) sent an encryption key to \(recipient) for \(requestPayload.deviceName).")
     }
 
     func keyRequestMessage(for payload: MessagePayload.KeyRequest, author: UserData) -> String {
-        return "\(author.displayableName) запросил ключ шифрования для устройства \(payload.deviceName)"
+        return String(localized: "\(author.displayableName) requested an encryption key for \(payload.deviceName).")
     }
 
     func didTapAddReaction(_ emoji: String, messageUuid: String) {
@@ -368,10 +371,10 @@ final class ChatViewModel: ObservableObject {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] completion in
                 if case let .failure(error) = completion {
-                    self?.reportActionResult = "Произошла ошибка. Пожалуйста, повторите позже"
+                    self?.reportActionResult = "An error occurred. Please try again later."
                 }
             } receiveValue: { [weak self] response in
-                self?.reportActionResult = "Ваше обращение передано администратору"
+                self?.reportActionResult = "Your report has been sent to the administrator."
             }
             .store(in: &self.cancellables)
     }

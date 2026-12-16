@@ -14,11 +14,11 @@ struct ProjectsView: View {
 
     var body: some View {
         VStack(alignment: .center) {
-            Text("Выберите проект")
+            Text("Select a project")
                 .font(.system(size: 16, weight: .medium))
                 .foregroundColor(Color.textHeaders)
                 .padding(.bottom, 10.0)
-            Text("Сообщения и настройки каждого проекта изолированы")
+            Text("Each project has its own messages and settings.")
                 .font(.system(size: 14))
                 .foregroundColor(Color.textAdditional50)
                 .padding(.bottom, 44.0)
@@ -28,7 +28,7 @@ struct ProjectsView: View {
                 FullScreenLoaderView()
             } else if viewModel.model.projects.isEmpty {
                 VStack {
-                    Text("Проектов нет,\nобратитесь к администратору")
+                    Text("No projects available.\nContact your administrator.")
                         .foregroundStyle(Color.textHeaders)
                         .font(.system(size: 14))
                         .multilineTextAlignment(.center)

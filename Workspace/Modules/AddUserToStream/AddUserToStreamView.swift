@@ -13,6 +13,6 @@ struct AddUserToStreamView: View {
     @ObservedObject var viewModel: AddUserToStreamViewModel
 
     var body: some View {
-        Text("Здесь будет добавление пользователя в стрим")
+        Text("Adding people to a stream is coming soon.")
     }
 }

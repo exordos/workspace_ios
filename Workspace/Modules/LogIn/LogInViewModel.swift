@@ -29,9 +29,9 @@ class LogInViewModel: LogInViewModelProtocol, ObservableObject {
     var supportPhone: String?
     var supportEmails: [String]?
 
-    let loginFieldViewModel = CommonInputViewModel(with: "Логин", isRequired: false, keyBoardType: .emailAddress, textContentType: .username)
+    let loginFieldViewModel = CommonInputViewModel(with: "Username", isRequired: false, keyBoardType: .emailAddress, textContentType: .username)
 
-    let passwordFieldViewModel = CommonInputViewModel(with: "Пароль", isRequired: false, isPassword: true, textContentType: .password)
+    let passwordFieldViewModel = CommonInputViewModel(with: "Password", isRequired: false, isPassword: true, textContentType: .password)
 
     let otpFieldViewModel = CommonInputViewModel(with: "Otp", isRequired: false, keyBoardType: .numberPad, textContentType: .oneTimeCode)
 
@@ -82,7 +82,7 @@ class LogInViewModel: LogInViewModelProtocol, ObservableObject {
                     if (error as? HTTPError) == .sessionExpired {
                         path.append(LoginRoute.otp(login: model.login, password: model.password))
                     } else {
-                        self.actionErrorResult = "Неправильный логин или пароль"
+                        self.actionErrorResult = "Incorrect username or password."
                     }
                     self.loadingState = .loaded
                 }

@@ -23,6 +23,12 @@ final class WelcomeLocalizationTests: XCTestCase {
         XCTAssertTrue(app.staticTexts[heading].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts[address].exists)
         XCTAssertTrue(app.buttons[add].exists)
+        if language == "en" {
+            for element in app.descendants(matching: .any).allElementsBoundByIndex {
+                let label = element.label
+                XCTAssertNil(label.range(of: #"\p{Cyrillic}"#, options: .regularExpression), label)
+            }
+        }
 
         app.staticTexts[publicServer].tap()
         XCTAssertEqual(app.textFields.firstMatch.value as? String, "https://workspace.exordos.com")

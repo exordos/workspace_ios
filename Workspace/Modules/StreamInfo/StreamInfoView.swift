@@ -52,7 +52,7 @@ struct StreamInfoView: View {
                         .lineLimit(1)
                         .truncationMode(.tail)
                     if currentStream.hasEncryption {
-                        Text("Защищённый чат")
+                        Text("Encrypted Chat")
                             .foregroundStyle(Color.primary)
                             .font(.system(size: 16))
                     }
@@ -67,13 +67,13 @@ struct StreamInfoView: View {
 
     var generalSettings: some View {
         HStack(spacing: 8.0) {
-            SettingsButton(title: "Позвонить", imageName: "call") {
+            SettingsButton(title: "call.action", imageName: "call") {
 
             }
-            SettingsButton(title: "Настройки", imageName: "settings") {
+            SettingsButton(title: "Settings", imageName: "settings") {
                 viewModel.onSettingsButtonTap()
             }
-            SettingsButton(title: "Поделиться", imageName: "share") {
+            SettingsButton(title: "Share", imageName: "share") {
 
             }
         }
@@ -90,7 +90,7 @@ struct StreamInfoView: View {
 
     var participantsView: some View {
         VStack(alignment: .leading) {
-            Text("Участники")
+            Text("Members")
                 .foregroundStyle(Color.textHeaders)
                 .font(.system(size: 14, weight: .medium))
                 .padding(12.0)

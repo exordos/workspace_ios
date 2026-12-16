@@ -21,10 +21,10 @@ struct PartialErrorView: View {
             Image("warning")
                 .foregroundColor(.primary)
             VStack(alignment: .leading, spacing: 2.0) {
-                Text("Не удалось обновить данные")
+                Text("Couldn’t refresh data")
                     .foregroundColor(Color.textHeaders)
                     .font(.system(size: 14.0))
-                Text("Проверьте подключение")
+                Text("Check your connection")
                     .foregroundColor(Color.textAdditional30)
                     .font(.system(size: 14.0))
             }
@@ -32,7 +32,7 @@ struct PartialErrorView: View {
             Button {
                 viewModel.actionToRepeat()
             } label: {
-                Text("Повторить")
+                Text("Retry")
                     .foregroundColor(.primary)
                     .font(.system(size: 14.0))
             }

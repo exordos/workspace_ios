@@ -24,13 +24,13 @@ struct HomeView: View {
     var body: some View {
         NavigationStack(path: $path) {
             VStack(alignment: .leading, spacing: 4.0) {
-                HomeMenuElementView(name: "Входящие", imageName: "homeInbounds", badgeValue: nil) {
+                HomeMenuElementView(name: "Inbox", imageName: "homeInbounds", badgeValue: nil) {
                     path.append(HomeRoute.inbounds)
                 }
-                HomeMenuElementView(name: "Упоминания", imageName: "homeMentions", badgeValue: nil) {
+                HomeMenuElementView(name: "Mentions", imageName: "homeMentions", badgeValue: nil) {
                     path.append(HomeRoute.mentions)
                 }
-                HomeMenuElementView(name: "Черновики", imageName: "homeDrafts", badgeValue: nil) {
+                HomeMenuElementView(name: "Drafts", imageName: "homeDrafts", badgeValue: nil) {
                     path.append(HomeRoute.drafts)
                 }
             }
@@ -40,7 +40,7 @@ struct HomeView: View {
                 alignment: .topLeading
             )
             .padding(.horizontal, 12.0)
-            .navigationTitle("Моя активность")
+            .navigationTitle("My Activity")
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: HomeRoute.self) { route in
                 switch route {
@@ -58,7 +58,7 @@ struct HomeView: View {
 
 struct HomeMenuElementView: View {
 
-    let name: String
+    let name: LocalizedStringKey
     let imageName: String
     let badgeValue: String?
     let onTap: () -> Void

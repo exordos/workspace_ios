@@ -17,7 +17,7 @@ struct HomeInboundsView: View {
 
     var body: some View {
         mainView
-            .navigationTitle("Входящие")
+            .navigationTitle("Inbox")
             .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -26,7 +26,7 @@ struct HomeInboundsView: View {
         let unreadStreams = streams.filter { $0.activeUnreadCount > 0 }
         if unreadStreams.isEmpty {
             VStack {
-                Text("Новых сообщений нет")
+                Text("No new messages")
             }
         } else {
             ScrollView {

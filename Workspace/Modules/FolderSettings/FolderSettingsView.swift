@@ -24,7 +24,7 @@ struct FolderSettingsView: View {
                 Button {
                     viewModel.onCreateFolderTap()
                 } label: {
-                    Text("+ Создать папку")
+                    Text("+ Create Folder")
                         .foregroundStyle(Color.primary)
                         .font(.system(size: 14.0))
                 }
@@ -32,7 +32,7 @@ struct FolderSettingsView: View {
             }
             .padding(.horizontal, 12.0)
         }
-        .navigationTitle("Отображение папок")
+        .navigationTitle("Chat Folders")
     }
 }
 

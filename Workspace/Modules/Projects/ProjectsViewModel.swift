@@ -55,7 +55,7 @@ final class ProjectsViewModel: ObservableObject {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] completion in
                 if case let .failure(error) = completion {
-                    self?.actionErrorResult = "Не удалось выбрать проект, пожалуйста попробуйте позже"
+                    self?.actionErrorResult = "Couldn’t select the project. Please try again later."
                 }
                 self?.selectProjectLoadingState = .loaded
             } receiveValue: { [weak self] response in

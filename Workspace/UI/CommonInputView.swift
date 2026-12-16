@@ -157,7 +157,7 @@ class CommonInputViewModel: ObservableObject {
 
 struct CommonInputView_Previews: PreviewProvider {
     static var previews: some View {
-        let viewModel = CommonInputViewModel(with: "Пароль", isRequired: true, isPassword: true)
+        let viewModel = CommonInputViewModel(with: "Password", isRequired: true, isPassword: true)
         viewModel.errorText = "error"
         viewModel.richErrorText = "RichError"
         return CommonInputView(viewModel: viewModel, text: .constant(""))

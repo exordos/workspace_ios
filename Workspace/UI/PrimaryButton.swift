@@ -84,6 +84,6 @@ struct PrimaryButtonStyle: ButtonStyle {
 }
 
 #Preview {
-    PrimaryButton(title: "Кнопка", icon: nil, action: {})
+    PrimaryButton(title: "Button", icon: nil, action: {})
 }
 
