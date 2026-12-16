@@ -32,15 +32,18 @@ class EventHandlerStorage {
         self.currentEventHandler = currentEventHandler
     }
 
-
     func selectServer(_ serverConfig: ServerConfig) {
         userProfile.selectServer(with: serverConfig.uuid)
-        let selectedEventHandler: EventHandler
         if let eventHandler = eventHandlers.first(where: { $0.serverConfig.uuid == serverConfig.uuid }) {
-            selectedEventHandler = eventHandler
-        } else {
-            selectedEventHandler = EventHandler(apiClient: apiClient, userProfile: userProfile, serverConfig: serverConfig)
+            currentEventHandler = eventHandler
         }
-        currentEventHandler = selectedEventHandler
+    }
+
+    func onAppear() {
+        if let serverConfig = userProfile.selectedServer, serverConfig.uuid != currentEventHandler.serverConfig.uuid {
+            let eventHandler = EventHandler(apiClient: apiClient, userProfile: userProfile, serverConfig: serverConfig)
+            eventHandlers.append(eventHandler)
+            currentEventHandler = eventHandler
+        }
     }
 }

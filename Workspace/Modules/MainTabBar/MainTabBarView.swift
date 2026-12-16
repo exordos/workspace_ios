@@ -37,6 +37,9 @@ struct MainTabBarView: View {
                 }
                 .tag(3)
         }
+        .onAppear {
+            viewModel.onAppear()
+        }
         .modelContainer(viewModel.eventHandlerStorage.currentEventHandler.modelContainer)
     }
 }

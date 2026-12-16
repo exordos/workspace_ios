@@ -59,6 +59,10 @@ final class MainTabBarViewModel: MainTabBarViewModelProtocol, ObservableObject {
         self.userProfile = userProfile
         self.eventHandlerStorage = eventHandlerStorage
     }
+
+    func onAppear() {
+        eventHandlerStorage.onAppear()
+    }
 }
 
 extension MainTabBar.Tab {
