@@ -101,7 +101,7 @@ struct RoundedCorner: Shape {
 
 
 #Preview {
-    DestructiveButton(title: "Кнопка", icon: nil, action: {})
+    DestructiveButton(title: "Button", icon: nil, action: {})
         .padding(16.0)
 }
 

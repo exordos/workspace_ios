@@ -19,7 +19,7 @@ final class AddFolderViewModel: ObservableObject {
 
     private var cancellables: Set<AnyCancellable> = []
 
-    let folderNameFieldViewModel = CommonInputViewModel(with: "Название папки", isRequired: false, isPassword: false)
+    let folderNameFieldViewModel = CommonInputViewModel(with: "Folder name", isRequired: false, isPassword: false)
 
     init(apiClient: APIClient, model: AddFolder, userProfile: UserProfile, onSuccess: @escaping () -> Void) {
         self.apiClient = apiClient
@@ -34,7 +34,7 @@ final class AddFolderViewModel: ObservableObject {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] completion in
                 if case let .failure(error) = completion {
-                    self?.actionErrorResult = "Что-то пошло не так, повторите позднее"
+                    self?.actionErrorResult = "Something went wrong. Please try again later."
                     self?.loadingState = .error
                 }
             } receiveValue: { [weak self] streamCreationResponse in

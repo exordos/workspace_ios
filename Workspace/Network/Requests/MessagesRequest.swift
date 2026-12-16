@@ -116,15 +116,15 @@ struct MessageResponseData: Decodable, Hashable, Identifiable {
             }
             return textMessageParts.last ?? markdownMessage.content
         case .e2ee:
-            return "Зашифрованное сообщение"
+            return String(localized: "Encrypted message")
         case .keyRequest:
-            return "Отправлен запрос ключа"
+            return String(localized: "Key request sent")
         case .keyGrant:
-            return "Запрос ключа одобрен"
+            return String(localized: "Key request approved")
         case .keyReject:
-            return "Запрос ключа отклонён"
+            return String(localized: "Key request declined")
         case .keyAnnounced:
-            return "Ключ шифрования обновлён"
+            return String(localized: "Encryption key updated")
         case .undefined:
             return ""
         }

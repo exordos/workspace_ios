@@ -14,7 +14,7 @@ struct StreamSettingsView: View {
 
     var body: some View {
         VStack {
-            SettingsItem(imageName: "key", title: "Ключ шифрования") {
+            SettingsItem(imageName: "key", title: "Encryption Key") {
                 viewModel.onKeySettingsButtonTap()
             }
             Spacer()

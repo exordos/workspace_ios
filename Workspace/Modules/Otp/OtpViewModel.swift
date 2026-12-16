@@ -46,7 +46,7 @@ final class OtpViewModel: ObservableObject {
                 guard let self else { return }
                 if case let .failure(error) = completion {
                     self.hasActionError = true
-                    self.enteredCodeError = "Код введён неверно"
+                    self.enteredCodeError = "Incorrect code."
                     self.loadingState = .loaded
                 }
             } receiveValue: { [weak self] response in

@@ -47,16 +47,17 @@ struct KeyRequestMessageView: View {
     private var attributedText: AttributedString {
         var text = AttributedString(viewModel.keyRequestMessage(for: payload, author: author))
         if let currentStream = currentStreamArray.first, currentStream.role == "owner", !viewModel.wasRequestFulfilled(payload: payload, messageUuid: messageUuid, streamUuid: viewModel.model.streamUuid, topicUuid: viewModel.model.topicUuid) {
-            var grant = AttributedString(" Grant")
+            var grant = AttributedString(localized: "Grant")
             grant.underlineStyle = .single
             grant.link = URL(string: "action://grant")
 
             let space = AttributedString(" ")
 
-            var reject = AttributedString("Reject")
+            var reject = AttributedString(localized: "Reject")
             reject.underlineStyle = .single
             reject.link = URL(string: "action://reject")
 
+            text.append(space)
             text.append(grant)
             text.append(space)
             text.append(reject)

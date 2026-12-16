@@ -25,7 +25,7 @@ struct TopicHeaderView: View {
                         .truncationMode(.tail)
                     if let lastMessage = topic.lastMessage {
                         HStack {
-                            Text(lastMessage.author?.displayableName ?? "Пользователь")
+                            Text(lastMessage.author?.displayableName ?? String(localized: "User"))
                                 .foregroundStyle(Color.textHeaders)
                                 .font(.system(size: 14, weight: .medium))
                                 .lineLimit(1)

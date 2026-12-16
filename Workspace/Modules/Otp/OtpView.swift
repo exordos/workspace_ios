@@ -15,11 +15,11 @@ struct OtpView: View {
 
     var body: some View {
         VStack(alignment: .center) {
-            Text("Введите код")
+            Text("Enter your code")
                 .font(.system(size: 16, weight: .medium))
                 .foregroundColor(Color.textHeaders)
                 .padding(.bottom, 10.0)
-            Text("Введите 6-значный код\nиз приложения-аутентификатора")
+            Text("Enter the 6-digit code\nfrom your authenticator app.")
                 .font(.system(size: 14))
                 .foregroundColor(Color.textAdditional50)
                 .padding(.bottom, 44.0)

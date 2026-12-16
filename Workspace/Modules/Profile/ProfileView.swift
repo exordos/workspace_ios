@@ -37,7 +37,7 @@ struct ProfileView: View {
                     Button {
                         viewModel.logout()
                     } label: {
-                        Text("Выйти")
+                        Text("Sign Out")
                     }
                     .padding(.horizontal, 12.0)
                     .accentColor(Color.indicatorRed)
@@ -50,7 +50,7 @@ struct ProfileView: View {
                     }
                 }
             }
-            .navigationTitle("Мой профиль")
+            .navigationTitle("My Profile")
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: ProfileRoute.self) { route in
                 switch route {
@@ -91,7 +91,7 @@ struct ProfileView: View {
                     .font(.system(size: 20, weight: .medium))
                     .lineLimit(1)
                     .truncationMode(.tail)
-                Text("В сети")
+                Text("Online")
                     .foregroundStyle(Color.indicatorGreen)
                     .font(.system(size: 12))
                     .lineLimit(1)
@@ -103,10 +103,10 @@ struct ProfileView: View {
 
     var descriptionView: some View {
         Group {
-            Text("ОПИСАНИЕ")
+            Text("ABOUT")
                 .foregroundStyle(Color.textAdditional30)
                 .font(.system(size: 14))
-            SettingsItem(imageName: "personalInfo", title: "Личная информация") {
+            SettingsItem(imageName: "personalInfo", title: "Personal Information") {
                 if let ownUser = viewModel.eventHandler.ownUser {
                     viewModel.path.append(ProfileRoute.ownUserSettings(ownUser))
                 }
@@ -117,13 +117,13 @@ struct ProfileView: View {
 
     var settingsView: some View {
         Group {
-            Text("НАСТРОЙКИ")
+            Text("SETTINGS")
                 .foregroundStyle(Color.textAdditional30)
                 .font(.system(size: 14))
-            SettingsItem(imageName: "folderSettings", title: "Отображение папок") {
+            SettingsItem(imageName: "folderSettings", title: "Chat Folders") {
                 viewModel.path.append(ProfileRoute.folderSettings)
             }
-            SettingsItem(imageName: "appearance", title: "Внешний вид") {
+            SettingsItem(imageName: "appearance", title: "Appearance") {
                 viewModel.path.append(ProfileRoute.visualSettings)
             }
         }
@@ -159,7 +159,7 @@ struct ProfileView: View {
             Button {
                 shouldShowAddOrganizationView = true
             } label: {
-                Text("+ Добавить организацию")
+                Text("+ Add Organization")
                     .font(.system(size: 14.0))
                     .accentColor(Color.primary)
             }

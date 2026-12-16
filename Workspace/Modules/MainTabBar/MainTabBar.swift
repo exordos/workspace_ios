@@ -9,8 +9,8 @@ import SwiftUI
 
 struct MainTabBar {
     enum Tab: LocalizedStringKey, CaseIterable {
-        case home 
-        case chat = "Чат"
-        case profile = "Профиль"
+        case home = "Home"
+        case chat = "Chat"
+        case profile = "Profile"
     }
 }

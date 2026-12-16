@@ -25,7 +25,7 @@ struct ChatInputView: View {
                 if let messageContent = viewModel.messageContent(from: messageUIO) {
                     HStack {
                         VStack(alignment: .leading) {
-                            Text("Редактируемое сообщение")
+                            Text("Editing message")
                                 .foregroundStyle(Color.indicatorOrange)
                                 .font(.system(size: 12.0))
                                 .lineLimit(1)
@@ -46,7 +46,7 @@ struct ChatInputView: View {
                 if viewModel.quotedMessages.count == 1, let quotedMessage = viewModel.quotedMessages.first, let messageContent = viewModel.messageContent(from: quotedMessage.message) {
                     HStack {
                         VStack(alignment: .leading) {
-                            Text("Цитируемое сообщение")
+                            Text("Quoted message")
                                 .foregroundStyle(Color.indicatorOrange)
                                 .font(.system(size: 12.0))
                                 .lineLimit(1)

@@ -35,23 +35,23 @@ struct ChooseServerContentView: View {
 
     var body: some View {
         VStack(alignment: .center) {
-            Text("Добро пожаловать")
+            Text("Welcome")
                 .font(.system(size: 16.0, weight: .medium))
                 .foregroundStyle(Color.textHeaders)
-            Text("Введите адрес вашей организации,\nчтобы продолжить")
+            Text("Enter your organization’s server address\nto continue.")
                 .font(.system(size: 14.0))
                 .foregroundStyle(Color.textHeaders)
                 .multilineTextAlignment(.center)
                 .padding(EdgeInsets(top: 8.0, leading: 20.0, bottom: 64.0, trailing: 20.0))
             CommonInputView(viewModel: viewModel, text: $text)
-            PrimaryButton(title: "Добавить") {
+            PrimaryButton(title: "Add") {
                 onAddTap()
             }
             .padding(.bottom, 20.0)
             HStack {
                 Color.line10
                     .frame(height: 1.0)
-                Text("или")
+                Text("or")
                     .font(.system(size: 14.0, weight: .medium))
                     .foregroundStyle(Color.textHeaders)
                     .padding(.horizontal, 10.0)
@@ -60,7 +60,7 @@ struct ChooseServerContentView: View {
 
             }
             VStack(alignment: .leading) {
-                Text("Вы можете подключиться к нашему публичному серверу:")
+                Text("You can also connect to our public server:")
                     .font(.system(size: 14.0, weight: .medium))
                     .foregroundStyle(Color.textHeaders)
                 HStack(spacing: .zero) {

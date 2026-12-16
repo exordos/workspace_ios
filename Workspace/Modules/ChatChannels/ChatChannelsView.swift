@@ -83,9 +83,9 @@ struct ChatChannelsView: View {
                                             Button {
 
                                             } label: {
-                                                Text("Добавить в папку")
+                                                Text("Add to Folder")
                                             }
-                                            Button("Пожаловаться", systemImage: "", role: .destructive) {
+                                            Button("Report", systemImage: "", role: .destructive) {
                                                 entityToReport = .init(entity: .stream, uuid: stream.uuid)
                                             }
                                         }
@@ -116,9 +116,9 @@ struct ChatChannelsView: View {
                                                 Button {
 
                                                 } label: {
-                                                    Text("Пометить прочитанным")
+                                                    Text("Mark as Read")
                                                 }
-                                                Button("Пожаловаться", systemImage: "", role: .destructive) {
+                                                Button("Report", systemImage: "", role: .destructive) {
                                                     entityToReport = .init(entity: .topic, uuid: topic.uuid)
                                                 }
                                             }
@@ -183,7 +183,7 @@ struct ChatChannelsView: View {
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
-            .navigationTitle("Мессенджер")
+            .navigationTitle("Messenger")
             .navigationBarItems(
                 trailing: Button(action: {
                     viewModel.path.append(ChatNavigationDestination.creationBase)
@@ -196,7 +196,7 @@ struct ChatChannelsView: View {
         .onAppear {
             viewModel.onAppear()
         }
-        .confirmationDialog("Выберите причину", item: $entityToReport, actions: { entityToReport in
+        .confirmationDialog("Choose a Reason", item: $entityToReport, actions: { entityToReport in
             Button(ReportRequest.Reason.spam.description) {
                 viewModel.onReportTap(entityToReport.entity, entityUuid: entityToReport.uuid, reason: .spam)
             }
@@ -212,9 +212,9 @@ struct ChatChannelsView: View {
             Button(ReportRequest.Reason.other.description) {
                 viewModel.onReportTap(entityToReport.entity, entityUuid: entityToReport.uuid, reason: .other)
             }
-            Button("Отмена", role: .cancel) {}
+            Button("Cancel", role: .cancel) {}
         }, message: { _ in
-            Text("Выберите причину")
+            Text("Choose a Reason")
         })
         .showLoader(viewModel.loadingState == .loading, isFull: streams.isEmpty)
         .screenError(errorViewModel: $viewModel.errorViewModel, isFull: streams.isEmpty)

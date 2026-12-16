@@ -69,11 +69,11 @@ extension MainTabBar.Tab {
     var image: Image {
         switch self {
         case .chat:
-            return Image("chatTab")
+            return Image("chatTab", label: Text(rawValue))
         case .profile:
-            return Image("profileTab")
+            return Image("profileTab", label: Text(rawValue))
         case .home:
-            return Image("home")
+            return Image("home", label: Text(rawValue))
         }
     }
 }

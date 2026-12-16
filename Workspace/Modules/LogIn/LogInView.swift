@@ -104,12 +104,12 @@ struct LogInView: View {
         CommonInputView(viewModel: viewModel.passwordFieldViewModel, text: $viewModel.model.password)
     }
     var signInButton: some View {
-        PrimaryButton(title: "Войти", action: viewModel.signIn)
+        PrimaryButton(title: "Sign In", action: viewModel.signIn)
             .accessibilityIdentifier("loginButton")
     }
 
     var logoutButton: some View {
-        DestructiveButton(title: "Выйти из организации") {
+        DestructiveButton(title: "Leave Organization") {
             viewModel.exitTapped()
         }
     }

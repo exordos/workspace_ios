@@ -29,7 +29,7 @@ struct CreationBaseView: View {
         HStack {
             Image("createDirectStream")
                 .padding(.trailing, 8.0)
-            Text("Начать чат")
+            Text("Start Chat")
                 .font(.system(size: 14))
                 .foregroundStyle(Color.textHeaders)
                 .padding(.vertical, 8.0)
@@ -44,7 +44,7 @@ struct CreationBaseView: View {
         HStack {
             Image("createStream")
                 .padding(.trailing, 8.0)
-            Text("Создать стрим")
+            Text("Create Stream")
                 .font(.system(size: 14))
                 .foregroundStyle(Color.textHeaders)
                 .padding(.vertical, 8.0)

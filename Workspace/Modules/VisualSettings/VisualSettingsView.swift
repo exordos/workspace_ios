@@ -17,7 +17,7 @@ struct VisualSettingsView: View {
         VStack {
             HStack {
                 Image("streamOrder")
-                Text("Порядок стримов и топиков")
+                Text("Sort Streams and Topics")
                     .foregroundStyle(Color.textHeaders)
                     .font(.system(size: 14))
                 Spacer()
@@ -25,7 +25,7 @@ struct VisualSettingsView: View {
             .padding(.horizontal, 12.0)
             VStack(spacing: .zero) {
                 HStack {
-                    Text("По последнему сообщению")
+                    Text("Latest Message First")
                         .foregroundStyle(Color.textAdditional50)
                         .font(.system(size: 14.0))
                         .padding(.vertical, 12.0)
@@ -42,7 +42,7 @@ struct VisualSettingsView: View {
                 Divider()
                     .padding(.horizontal, 12.0)
                 HStack {
-                    Text("Сначала непрочитанные")
+                    Text("Unread First")
                         .foregroundStyle(Color.textAdditional50)
                         .font(.system(size: 14.0))
                         .padding(.vertical, 12.0)
@@ -64,6 +64,6 @@ struct VisualSettingsView: View {
             .padding(.horizontal, 12.0)
             Spacer()
         }
-        .navigationTitle("Внешний вид")
+        .navigationTitle("Appearance")
     }
 }

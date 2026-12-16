@@ -19,7 +19,7 @@ struct CreateStreamView: View {
         VStack(spacing: 12.0) {
             CommonInputView(viewModel: viewModel.streamNameFieldViewModel, text: $viewModel.model.streamName)
             Toggle(isOn: $viewModel.model.isEncrypted) {
-                Text("E2ee-шифрование")
+                Text("End-to-End Encryption")
                     .font(.system(size: 14.0))
                     .foregroundStyle(Color.textHeaders)
                     .lineLimit(1)
@@ -32,7 +32,7 @@ struct CreateStreamView: View {
                     }
                 }
             }
-            PrimaryButton(title: "Создать", action: viewModel.createButtonTapped)
+            PrimaryButton(title: "Create", action: viewModel.createButtonTapped)
         }
         .padding(.horizontal, 12.0)
     }

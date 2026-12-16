@@ -18,15 +18,15 @@ struct FullScreenErrorView: View {
         VStack {
             Image("errorImage")
                 .padding(.vertical, 20.0)
-            Text("Что-то пошло не так")
+            Text("Something went wrong")
                 .foregroundStyle(Color.textHeaders)
                 .font(.system(size: 16.0, weight: .medium))
-            Text("Не удалось загрузить данные. Проверьте подключение к интернету и попробуйте ещё раз")
+            Text("Couldn’t load data. Check your internet connection and try again.")
                 .foregroundStyle(Color.textAdditional50)
                 .font(.system(size: 14.0))
                 .padding(.vertical, 20.0)
                 .multilineTextAlignment(.center)
-            PrimaryButton(title: "Повторить запрос", icon: "reload") {
+            PrimaryButton(title: "Try Again", icon: "reload") {
                 viewModel.actionToRepeat()
             }
             .padding(.vertical, 20.0)

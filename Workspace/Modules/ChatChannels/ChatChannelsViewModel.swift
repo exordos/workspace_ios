@@ -72,10 +72,10 @@ final class ChatChannelsViewModel: ObservableObject {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] completion in
                 if case let .failure(error) = completion {
-                    self?.reportActionResult = "Произошла ошибка. Пожалуйста, повторите позже"
+                    self?.reportActionResult = "An error occurred. Please try again later."
                 }
             } receiveValue: { [weak self] response in
-                self?.reportActionResult = "Ваше обращение передано администратору"
+                self?.reportActionResult = "Your report has been sent to the administrator."
             }
             .store(in: &self.cancellables)
     }

@@ -10,7 +10,7 @@ struct ChatEmptyView: View {
     var body: some View {
         VStack(alignment: .center) {
             Spacer()
-            Text("Сообщений нет")
+            Text("No messages")
             Spacer()
         }
     }
