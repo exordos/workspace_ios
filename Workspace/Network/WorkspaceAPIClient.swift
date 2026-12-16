@@ -44,8 +44,9 @@ class WorkspaceAPIClient: NSObject, APIClient {
 
     func createPublisher<T: APIRequest>(for request: T, serverUuid: String?) -> AnyPublisher<T.Response, Error> {
         do {
-            let urlRequest = try prepare(request, serverUuid: serverUuid)
-            let urlRequestWithHeaders = urlRequest.applying(httpHeaders(for: request, serverUuid: serverUuid))
+            let requestServerUuid = serverUuid ?? userProfile?.selectedServerUuid ?? ""
+            let urlRequest = try prepare(request, serverUuid: requestServerUuid)
+            let urlRequestWithHeaders = urlRequest.applying(httpHeaders(for: request, serverUuid: requestServerUuid))
             let decoder = JSONDecoder()
             decoder.dateDecodingStrategy = request.dateDecodingStrategy
             return urlSession.dataTaskPublisher(for: urlRequestWithHeaders)
@@ -64,7 +65,7 @@ class WorkspaceAPIClient: NSObject, APIClient {
                 .tryCatch { [request, weak self] error -> AnyPublisher<Data, Error> in
                     guard let self = self else { return Fail(error: APIError.decoding).eraseToAnyPublisher() }
                     if let httpError = error as? HTTPError, httpError == HTTPError.sessionExpired, !(request is UserLogInRequest) {
-                        return self.refreshToken(for: urlRequestWithHeaders, serverUuid: serverUuid)
+                        return self.refreshToken(for: urlRequestWithHeaders, serverUuid: requestServerUuid)
                     } else {
                         throw error
                     }

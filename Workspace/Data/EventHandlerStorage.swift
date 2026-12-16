@@ -44,6 +44,7 @@ class EventHandlerStorage {
             let eventHandler = EventHandler(apiClient: apiClient, userProfile: userProfile, serverConfig: serverConfig)
             eventHandlers.append(eventHandler)
             currentEventHandler = eventHandler
+            eventHandler.loadServerSettings()
         }
     }
 }
