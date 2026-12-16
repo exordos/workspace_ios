@@ -42,6 +42,7 @@ final class ChatViewModel: ObservableObject {
     @Published var selectedQuotedMessage: QuotedMessage?
     private(set) var onInfoButtonTap: () -> Void
     private(set) var onUserTap: (String) -> Void
+    @Published var reportActionResult: LocalizedStringKey?
 
 //    var currentStream: StreamResponseData? {
 //        streams.first { $0.uuid == model.streamUuid }
@@ -344,7 +345,7 @@ final class ChatViewModel: ObservableObject {
         let messagesFetchDescriptor = FetchDescriptor<MessageData>(predicate: #Predicate{ message in
             message.stream?.uuid == streamUuid && message.topic?.uuid == topicUuid
         })
-        let messages = try? eventHandler.userProfile.context.fetch(messagesFetchDescriptor)
+        let messages = try? eventHandler.modelContainer.mainContext.fetch(messagesFetchDescriptor)
         if let messages {
             let resultMessages = messages.filter {
                 switch $0.payload {
@@ -360,6 +361,19 @@ final class ChatViewModel: ObservableObject {
         } else {
             return false
         }
+    }
+
+    func onReportTap(messageUuid: String, reason: ReportRequest.Reason) {
+        apiClient.createPublisher(for: ReportRequest(for: .message, entityUuid: messageUuid, reason: reason))
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] completion in
+                if case let .failure(error) = completion {
+                    self?.reportActionResult = "Произошла ошибка. Пожалуйста, повторите позже"
+                }
+            } receiveValue: { [weak self] response in
+                self?.reportActionResult = "Ваше обращение передано администратору"
+            }
+            .store(in: &self.cancellables)
     }
 
     func decryptedMessage(from payload: MessagePayload.E2ee, currentStreamUuid: String) -> String? {

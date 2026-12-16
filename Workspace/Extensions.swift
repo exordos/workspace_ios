@@ -98,3 +98,21 @@ extension BidirectionalCollection where Iterator.Element: Equatable {
         }
     }
 }
+
+extension Data {
+
+    var pushBase64: String {
+        base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-")
+            .replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "=", with: "")
+    }
+
+    init?(pushBase64 value: String) {
+        let standard = value.replacingOccurrences(of: "-", with: "+")
+            .replacingOccurrences(of: "_", with: "/")
+        let padding = String(repeating: "=", count: (4 - standard.utf8.count % 4) % 4)
+        guard let decoded = Data(base64Encoded: standard + padding), decoded.pushBase64 == value else { return nil }
+        self = decoded
+    }
+}

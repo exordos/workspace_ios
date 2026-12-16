@@ -22,7 +22,7 @@ struct StickerView: View {
                     url: url,
                     context: [
                         .downloadRequestModifier: SDWebImageDownloaderRequestModifier(
-                            headers: viewModel.authorizationHeaders
+                            headers: viewModel.authorizationHeaders()
                         )
                     ]
                 )

@@ -24,6 +24,8 @@ final class EventHandler {
 
     private var apiClient: APIClient
     let userProfile: UserProfile
+    let serverConfig: ServerConfig
+    let modelContainer: ModelContainer
 
     private var cancellables: Set<AnyCancellable> = []
 
@@ -53,25 +55,67 @@ final class EventHandler {
         initialLoadingErrorSubject.eraseToAnyPublisher()
     }
 
+    private var websocketTask: URLSessionWebSocketTask?
     private var listenTask: Task<Void, Never>?
+    private var heartbitTimer: Timer?
+    var latestEpochVersion: Int?
+    var latestEpochGeneration: String?
 
-    init(apiClient: APIClient, userProfile: UserProfile) {
+    init(apiClient: APIClient, userProfile: UserProfile, serverConfig: ServerConfig) {
         self.apiClient = apiClient
         self.userProfile = userProfile
+        self.serverConfig = serverConfig
+
+        modelContainer = EventHandler.makeContainer(for: serverConfig.userUuid!)
 
         sendPushNotificationTokenIfAble()
 
         NotificationCenter.default.addObserver(self, selector: #selector(sendPushNotificationTokenIfAble), name: .newApnsToken, object: nil)
     }
 
-    @objc func sendPushNotificationTokenIfAble() {
-        guard let apnsKeyUuid = userProfile.selectedServer?.apnsKeyUuid, let publicKey = KeychainService.apnsPublicKey(with: apnsKeyUuid) else { return }
+    private static func makeContainer(for userUuid: String) -> ModelContainer {
+        let schema = Schema([
+            EncryptedChatKey.self,
+            MessageData.self,
+            StreamData.self,
+            TopicData.self,
+            UserData.self,
+            DraftData.self,
+            FolderData.self,
+            FolderItemData.self,
+            ReferenceMessageData.self,
+            MessageReactionData.self,
+            StreamBindingData.self,
+        ])
+        let support = FileManager.default.urls(
+            for: .applicationSupportDirectory,
+            in: .userDomainMask
+        ).first!
+        let url = support.appendingPathComponent("User-\(userUuid).store")
 
-        if userProfile.accessToken != nil, let pushToken = PushTokenRepository.shared.getToken() {
-            let encryption = SendApnsTokenRequest.Encryption(keyUuid: apnsKeyUuid, publicKey: publicKey.base64EncodedString()
+        let config = ModelConfiguration(
+            "User-\(userUuid)",
+            schema: schema,
+            url: url
+        )
+        do {
+            return try ModelContainer(
+                for: schema,
+                configurations: config
+            )
+        } catch {
+            fatalError("Could not create ModelContainer: \(error)")
+        }
+    }
+
+    @objc func sendPushNotificationTokenIfAble() {
+        guard let publicKey = KeychainService.apnsPublicKey(with: serverConfig.apnsKeyUuid) else { return }
+
+        if userProfile.accessToken(for: serverConfig.uuid) != nil, let pushToken = PushTokenRepository.shared.getToken() {
+            let encryption = SendApnsTokenRequest.Encryption(keyUuid: serverConfig.apnsKeyUuid, publicKey: publicKey.base64EncodedString()
                 .replacingOccurrences(of: "+", with: "-")
                 .replacingOccurrences(of: "/", with: "_"))
-            apiClient.createPublisher(for: SendApnsTokenRequest(deviceUuid: userProfile.deviceId, token: pushToken, encryption: encryption))
+            apiClient.createPublisher(for: SendApnsTokenRequest(deviceUuid: userProfile.deviceId, token: pushToken, encryption: encryption), serverUuid: serverConfig.uuid)
                 .receive(on: DispatchQueue.main)
                 .sink { _ in } receiveValue: { _ in}
                 .store(in: &cancellables)
@@ -86,7 +130,7 @@ final class EventHandler {
     func loadServerSettings() {
         initialLoadingErrorViewModel = nil
         loadingState = .loading
-        apiClient.createPublisher(for: ServerSettingsRequest(with: userProfile.selectedServer?.baseUrl ?? ""))
+        apiClient.createPublisher(for: ServerSettingsRequest(with: serverConfig.baseUrl ?? ""), serverUuid: serverConfig.uuid)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] completion in
                 if case let .failure(error) = completion {
@@ -101,7 +145,7 @@ final class EventHandler {
     }
 
     func loadOwnUser() {
-        apiClient.createPublisher(for: OwnUserRequest())
+        apiClient.createPublisher(for: OwnUserRequest(), serverUuid: serverConfig.uuid)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] completion in
                 if case let .failure(error) = completion {
@@ -116,7 +160,7 @@ final class EventHandler {
     }
 
     func loadInitialData(with ownUser: UserResponseData) {
-        Publishers.Zip4(apiClient.createPublisher(for: UsersRequest()), apiClient.createPublisher(for: StreamsRequest()), apiClient.createPublisher(for: TopicsRequest()), apiClient.createPublisher(for: StreamBindingsRequest()))
+        Publishers.Zip4(apiClient.createPublisher(for: UsersRequest(), serverUuid: serverConfig.uuid), apiClient.createPublisher(for: StreamsRequest(), serverUuid: serverConfig.uuid), apiClient.createPublisher(for: TopicsRequest(), serverUuid: serverConfig.uuid), apiClient.createPublisher(for: StreamBindingsRequest(), serverUuid: serverConfig.uuid))
             .receive(on: DispatchQueue.main)
             .sink { [weak self] completion in
                 if case let .failure(error) = completion {
@@ -131,7 +175,7 @@ final class EventHandler {
     }
 
     func loadAdditionalData(to initialData: InitialLoadingData, with ownUser: UserResponseData) {
-        Publishers.Zip3(apiClient.createPublisher(for: MessageReactionsRequest(userUuid: ownUser.uuid)), apiClient.createPublisher(for: DraftsRequest()), apiClient.createPublisher(for: FoldersRequest()))
+        Publishers.Zip3(apiClient.createPublisher(for: MessageReactionsRequest(userUuid: ownUser.uuid), serverUuid: serverConfig.uuid), apiClient.createPublisher(for: DraftsRequest(), serverUuid: serverConfig.uuid), apiClient.createPublisher(for: FoldersRequest(), serverUuid: serverConfig.uuid))
             .receive(on: DispatchQueue.main)
             .sink { [weak self] completion in
                 if case let .failure(error) = completion {
@@ -160,7 +204,7 @@ final class EventHandler {
         let batchSize = 100
         let endIndex = messageUuids.index(startIndex, offsetBy: batchSize, limitedBy: messageUuids.endIndex) ?? messageUuids.endIndex
         let batch = Array(messageUuids[startIndex..<endIndex])
-        apiClient.createPublisher(for: MessagesByIdsRequest(messageIds: batch))
+        apiClient.createPublisher(for: MessagesByIdsRequest(messageIds: batch), serverUuid: serverConfig.uuid)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] completion in
                 if case let .failure(error) = completion {
@@ -198,8 +242,8 @@ final class EventHandler {
     }
 
     func setInitialData(_ initialData: InitialLoadingData) async throws {
-        let serverUuid = userProfile.selectedServerUuid
-        let projectUuid = userProfile.selectedServer?.projectUuid
+        let serverUuid = serverConfig.uuid
+        let projectUuid = serverConfig.projectUuid
         let clock = ContinuousClock()
         let timeSlice: Duration = .milliseconds(12)
         var deadline = clock.now + timeSlice
@@ -208,15 +252,15 @@ final class EventHandler {
         func keepImportResponsive() async throws {
             // Keep individual SwiftData saves short as the snapshot grows.
             if recordsSinceSave == 100 {
-                try userProfile.context.save()
+                try modelContainer.mainContext.save()
                 recordsSinceSave = 0
             }
             recordsSinceSave += 1
             guard clock.now >= deadline else { return }
             // Suspend long enough for the main run loop to process touch and display events.
             try await Task.sleep(for: .milliseconds(2))
-            guard userProfile.selectedServerUuid == serverUuid,
-                  userProfile.selectedServer?.projectUuid == projectUuid else {
+            guard serverConfig.uuid == serverUuid,
+                  serverConfig.projectUuid == projectUuid else {
                 throw CancellationError()
             }
             deadline = clock.now + timeSlice
@@ -228,7 +272,7 @@ final class EventHandler {
             let userFetchDescriptor = FetchDescriptor<UserData>(predicate: #Predicate{ user in
                 user.uuid == userUuid
             })
-            let users = try userProfile.context.fetch(userFetchDescriptor)
+            let users = try modelContainer.mainContext.fetch(userFetchDescriptor)
             let user = users.first
             if let user {
                 user.avatar = newUserResponseData.avatar
@@ -240,7 +284,7 @@ final class EventHandler {
                 user.statusText = newUserResponseData.statusText
             } else {
                 let newUserData = UserData(with: newUserResponseData)
-                userProfile.context.insert(newUserData)
+                modelContainer.mainContext.insert(newUserData)
             }
         }
 
@@ -250,7 +294,7 @@ final class EventHandler {
             let streamFetchDescriptor = FetchDescriptor<StreamData>(predicate: #Predicate{ stream in
                 stream.uuid == streamUuid
             })
-            let streams = try userProfile.context.fetch(streamFetchDescriptor)
+            let streams = try modelContainer.mainContext.fetch(streamFetchDescriptor)
             let stream = streams.first
             if let stream {
                 stream.unreadCount = newStreamResponseData.unreadCount
@@ -268,11 +312,13 @@ final class EventHandler {
                     let userFetchDescriptor = FetchDescriptor<UserData>(predicate: #Predicate{ user in
                         user.uuid == directUserUuid
                     })
-                    let users = try? userProfile.context.fetch(userFetchDescriptor)
+                    let users = try? modelContainer.mainContext.fetch(userFetchDescriptor)
                     let directUser = users?.first
-                    newStreamData.directUser = directUser
+                    if let directUser {
+                        newStreamData.directUser = directUser
+                    }
                 }
-                userProfile.context.insert(newStreamData)
+                modelContainer.mainContext.insert(newStreamData)
             }
         }
 
@@ -282,7 +328,7 @@ final class EventHandler {
             let topicFetchDescriptor = FetchDescriptor<TopicData>(predicate: #Predicate{ topic in
                 topic.uuid == topicUuid
             })
-            let topic = try userProfile.context.fetch(topicFetchDescriptor).first
+            let topic = try modelContainer.mainContext.fetch(topicFetchDescriptor).first
             if let topic {
                 topic.isDefault = newTopicResponseData.isDefault
                 topic.isDone = newTopicResponseData.isDone
@@ -305,16 +351,16 @@ final class EventHandler {
                 let streamFetchDescriptor = FetchDescriptor<StreamData>(predicate: #Predicate{ stream in
                     stream.uuid == streamUuid
                 })
-                let streams = try? userProfile.context.fetch(streamFetchDescriptor)
+                let streams = try? modelContainer.mainContext.fetch(streamFetchDescriptor)
                 let stream = streams?.first
                 if let stream {
                     let newTopicData = TopicData(from: newTopicResponseData, stream: stream)
-                    userProfile.context.insert(newTopicData)
+                    modelContainer.mainContext.insert(newTopicData)
                 }
             }
         }
 
-        try userProfile.context.save()
+        try modelContainer.mainContext.save()
         recordsSinceSave = 0
 
         for newMessageResponseData in initialData.messages {
@@ -328,7 +374,7 @@ final class EventHandler {
             let streamBindingFetchDescriptor = FetchDescriptor<StreamBindingData>(predicate: #Predicate{ streamBinding in
                 streamBinding.uuid == streamBindingUuid
             })
-            let streamBindings = try userProfile.context.fetch(streamBindingFetchDescriptor)
+            let streamBindings = try modelContainer.mainContext.fetch(streamBindingFetchDescriptor)
             let streamBinding = streamBindings.first
             if let streamBinding {
                 streamBinding.role = newStreamBindingResponseData.role
@@ -337,7 +383,7 @@ final class EventHandler {
                 let streamFetchDescriptor = FetchDescriptor<StreamData>(predicate: #Predicate{ stream in
                     stream.uuid == streamUuid
                 })
-                let streams = try userProfile.context.fetch(streamFetchDescriptor)
+                let streams = try modelContainer.mainContext.fetch(streamFetchDescriptor)
 
                 let stream = streams.first
 
@@ -345,12 +391,12 @@ final class EventHandler {
                 let userFetchDescriptor = FetchDescriptor<UserData>(predicate: #Predicate{ user in
                     user.uuid == userUuid
                 })
-                let users = try userProfile.context.fetch(userFetchDescriptor)
+                let users = try modelContainer.mainContext.fetch(userFetchDescriptor)
                 let user = users.first
 
                 if let stream, let user {
                     let newStreamBindingData = StreamBindingData(uuid: newStreamBindingResponseData.uuid, role: newStreamBindingResponseData.role, stream: stream, user: user)
-                    userProfile.context.insert(newStreamBindingData)
+                    modelContainer.mainContext.insert(newStreamBindingData)
                 }
             }
         }
@@ -361,19 +407,19 @@ final class EventHandler {
             let messageReactionFetchDescriptor = FetchDescriptor<MessageReactionData>(predicate: #Predicate{ messageReaction in
                 messageReaction.uuid == messageReactionUuid
             })
-            let messageReactions = try userProfile.context.fetch(messageReactionFetchDescriptor)
+            let messageReactions = try modelContainer.mainContext.fetch(messageReactionFetchDescriptor)
             let messageReaction = messageReactions.first
             if messageReaction == nil {
                 let userUuid = newMessageReactionResponseData.userUuid
                 let userFetchDescriptor = FetchDescriptor<UserData>(predicate: #Predicate{ user in
                     user.uuid == userUuid
                 })
-                let users = try userProfile.context.fetch(userFetchDescriptor)
+                let users = try modelContainer.mainContext.fetch(userFetchDescriptor)
                 let user = users.first
 
                 if let user {
                     let newMessageReactionData = MessageReactionData(with: newMessageReactionResponseData, user: user)
-                    userProfile.context.insert(newMessageReactionData)
+                    modelContainer.mainContext.insert(newMessageReactionData)
                 }
             }
         }
@@ -389,7 +435,7 @@ final class EventHandler {
             let draftFetchDescriptor = FetchDescriptor<DraftData>(predicate: #Predicate{ draft in
                 draft.uuid == draftUuid
             })
-            let drafts = try userProfile.context.fetch(draftFetchDescriptor)
+            let drafts = try modelContainer.mainContext.fetch(draftFetchDescriptor)
             let draft = drafts.first
             if let draft {
                 let payload: MessagePayload
@@ -417,23 +463,23 @@ final class EventHandler {
                 let streamFetchDescriptor = FetchDescriptor<StreamData>(predicate: #Predicate{ stream in
                     stream.uuid == streamUuid
                 })
-                let streams = try userProfile.context.fetch(streamFetchDescriptor)
+                let streams = try modelContainer.mainContext.fetch(streamFetchDescriptor)
                 let stream = streams.first
 
                 let topicUuid = newDraftResponseData.topicUuid
                 let topicFetchDescriptor = FetchDescriptor<TopicData>(predicate: #Predicate{ topic in
                     topic.uuid == topicUuid
                 })
-                let topic = try userProfile.context.fetch(topicFetchDescriptor).first
+                let topic = try modelContainer.mainContext.fetch(topicFetchDescriptor).first
 
                 if let stream, let topic {
                     let newDraft = DraftData(with: newDraftResponseData, stream: stream, topic: topic)
-                    userProfile.context.insert(newDraft)
+                    modelContainer.mainContext.insert(newDraft)
                 }
             }
         }
 
-        try userProfile.context.save()
+        try modelContainer.mainContext.save()
     }
 
     func addReferenceMessage(with newMessageResponseData: MessageResponseData) {
@@ -442,7 +488,7 @@ final class EventHandler {
             message.uuid == messageUuid
         })
         do {
-            let messages = try userProfile.context.fetch(messageFetchDescriptor)
+            let messages = try modelContainer.mainContext.fetch(messageFetchDescriptor)
             let message = messages.first
             if let message {
                 let payload: MessagePayload
@@ -469,25 +515,25 @@ final class EventHandler {
                 let streamFetchDescriptor = FetchDescriptor<StreamData>(predicate: #Predicate{ stream in
                     stream.uuid == streamUuid
                 })
-                let streams = try userProfile.context.fetch(streamFetchDescriptor)
+                let streams = try modelContainer.mainContext.fetch(streamFetchDescriptor)
                 let stream = streams.first
 
                 let topicUuid = newMessageResponseData.topicUuid
                 let topicFetchDescriptor = FetchDescriptor<TopicData>(predicate: #Predicate{ topic in
                     topic.uuid == topicUuid
                 })
-                let topic = try userProfile.context.fetch(topicFetchDescriptor).first
+                let topic = try modelContainer.mainContext.fetch(topicFetchDescriptor).first
 
                 let userUuid = newMessageResponseData.authorUuid
                 let userFetchDescriptor = FetchDescriptor<UserData>(predicate: #Predicate{ user in
                     user.uuid == userUuid
                 })
-                let users = try userProfile.context.fetch(userFetchDescriptor)
+                let users = try modelContainer.mainContext.fetch(userFetchDescriptor)
                 let author = users.first
 
                 if let stream, let topic, let author {
                     let newMessage = ReferenceMessageData(with: newMessageResponseData, stream: stream, topic: topic, author: author)
-                    userProfile.context.insert(newMessage)
+                    modelContainer.mainContext.insert(newMessage)
                 }
             }
         } catch {
@@ -500,12 +546,12 @@ final class EventHandler {
         let userFetchDescriptor = FetchDescriptor<UserData>(predicate: #Predicate{ user in
             user.uuid == userUuid
         })
-        let users = try? userProfile.context.fetch(userFetchDescriptor)
+        let users = try? modelContainer.mainContext.fetch(userFetchDescriptor)
         let user = users?.first
         if let user {
             let messageReactionData = MessageReactionData(with: messageReaction, user: user)
-            userProfile.context.insert(messageReactionData)
-            try? userProfile.context.save()
+            modelContainer.mainContext.insert(messageReactionData)
+            try? modelContainer.mainContext.save()
         }
     }
 
@@ -514,30 +560,30 @@ final class EventHandler {
         let messageReactionFetchDescriptor = FetchDescriptor<MessageReactionData>(predicate: #Predicate{ messageReaction in
             messageReaction.uuid == messageReactionUuid
         })
-        let messageReactions = try? userProfile.context.fetch(messageReactionFetchDescriptor)
+        let messageReactions = try? modelContainer.mainContext.fetch(messageReactionFetchDescriptor)
         let messageReactionData = messageReactions?.first
         if let messageReactionData {
-            userProfile.context.delete(messageReactionData)
-            try? userProfile.context.save()
+            modelContainer.mainContext.delete(messageReactionData)
+            try? modelContainer.mainContext.save()
         }
     }
 
     func setInitialUsers(_ users: [UserResponseData]) {
         for userResponse in users {
             let user = UserData(with: userResponse)
-            userProfile.context.insert(user)
+            modelContainer.mainContext.insert(user)
         }
     }
 
     func addUser(_ userResponse: UserResponseData) {
         let user = UserData(with: userResponse)
-        userProfile.context.insert(user)
+        modelContainer.mainContext.insert(user)
     }
 
     func updateUser(_ userResponse: UserResponseData) {
         let user = UserData(with: userResponse)
-        userProfile.context.insert(user)
-        try? userProfile.context.save()
+        modelContainer.mainContext.insert(user)
+        try? modelContainer.mainContext.save()
     }
 
     func processFolder(_ folderResponseData: FolderResponseData) {
@@ -545,7 +591,7 @@ final class EventHandler {
         let folderFetchDescriptor = FetchDescriptor<FolderData>(predicate: #Predicate{ folder in
             folder.uuid == folderUuid
         })
-        let folders = try? userProfile.context.fetch(folderFetchDescriptor)
+        let folders = try? modelContainer.mainContext.fetch(folderFetchDescriptor)
         let folder = folders?.first
         if let folder {
             updateFolder(folder, with: folderResponseData)
@@ -556,7 +602,7 @@ final class EventHandler {
 
     func addFolder(_ folderResponseData: FolderResponseData) {
         let folderData = FolderData(with: folderResponseData)
-        userProfile.context.insert(folderData)
+        modelContainer.mainContext.insert(folderData)
         if let folderItems = folderResponseData.folderItems {
             for folderItem in folderItems {
                 processFolderItem(folderItem, for: folderData)
@@ -578,7 +624,7 @@ final class EventHandler {
         let folderItemFetchDescriptor = FetchDescriptor<FolderItemData>(predicate: #Predicate{ folderItem in
             folderItem.uuid == folderItemUuid
         })
-        let folderItems = try? userProfile.context.fetch(folderItemFetchDescriptor)
+        let folderItems = try? modelContainer.mainContext.fetch(folderItemFetchDescriptor)
         let folderItem = folderItems?.first
         if let folderItem {
             updateFolderItem(folderItem, with: folderItemResponseData)
@@ -592,11 +638,11 @@ final class EventHandler {
         let streamFetchDescriptor = FetchDescriptor<StreamData>(predicate: #Predicate{ stream in
             stream.uuid == streamUuid
         })
-        let streams = try? userProfile.context.fetch(streamFetchDescriptor)
+        let streams = try? modelContainer.mainContext.fetch(streamFetchDescriptor)
         let stream = streams?.first
         if let stream {
             let folderItemData = FolderItemData(with: folderItemResponseData, stream: stream, folder: folder)
-            userProfile.context.insert(folderItemData)
+            modelContainer.mainContext.insert(folderItemData)
         }
     }
 
@@ -607,20 +653,20 @@ final class EventHandler {
     func setInitialStreams(_ streams: [StreamResponseData]) {
         for streamResponse in streams {
             let stream = StreamData(from: streamResponse)
-            userProfile.context.insert(stream)
-            try? userProfile.context.save()
+            modelContainer.mainContext.insert(stream)
+            try? modelContainer.mainContext.save()
         }
     }
 
     func addStream(_ streamResponse: StreamResponseData) {
         let stream = StreamData(from: streamResponse)
-        userProfile.context.insert(stream)
+        modelContainer.mainContext.insert(stream)
     }
 
     func updateStream(_ streamResponse: StreamResponseData) {
         let stream = StreamData(from: streamResponse)
-        userProfile.context.insert(stream)
-        try? userProfile.context.save()
+        modelContainer.mainContext.insert(stream)
+        try? modelContainer.mainContext.save()
     }
 
     func setInitialTopics(_ topics: [TopicResponseData]) {
@@ -634,12 +680,12 @@ final class EventHandler {
         let streamFetchDescriptor = FetchDescriptor<StreamData>(predicate: #Predicate{ stream in
             stream.uuid == streamUuid
         })
-        let streams = try? userProfile.context.fetch(streamFetchDescriptor)
+        let streams = try? modelContainer.mainContext.fetch(streamFetchDescriptor)
         let stream = streams?.first
         if let stream {
             let topic = TopicData(from: topicResponse, stream: stream)
-            userProfile.context.insert(topic)
-            try? userProfile.context.save()
+            modelContainer.mainContext.insert(topic)
+            try? modelContainer.mainContext.save()
         }
     }
 
@@ -648,7 +694,7 @@ final class EventHandler {
         let topicFetchDescriptor = FetchDescriptor<TopicData>(predicate: #Predicate{ topic in
             topic.uuid == topicUuid
         })
-        let topic = try? userProfile.context.fetch(topicFetchDescriptor).first
+        let topic = try? modelContainer.mainContext.fetch(topicFetchDescriptor).first
         if let topic {
             topic.isDefault = topicResponse.isDefault
             topic.isDone = topicResponse.isDone
@@ -674,20 +720,20 @@ final class EventHandler {
         let streamFetchDescriptor = FetchDescriptor<StreamData>(predicate: #Predicate{ stream in
             stream.uuid == streamUuid
         })
-        let streams = try? userProfile.context.fetch(streamFetchDescriptor)
+        let streams = try? modelContainer.mainContext.fetch(streamFetchDescriptor)
         let stream = streams?.first
         let topicUuid = draftResponseData.topicUuid
         let topicFetchDescriptor = FetchDescriptor<TopicData>(predicate: #Predicate{ topic in
             topic.uuid == topicUuid
         })
-        let topic = try? userProfile.context.fetch(topicFetchDescriptor).first
+        let topic = try? modelContainer.mainContext.fetch(topicFetchDescriptor).first
         if let stream, let topic {
             let draft = DraftData(with: draftResponseData, stream: stream, topic: topic)
 
-            userProfile.context.insert(draft)
+            modelContainer.mainContext.insert(draft)
 
 
-            try? userProfile.context.save()
+            try? modelContainer.mainContext.save()
         }
     }
 
@@ -700,21 +746,21 @@ final class EventHandler {
         let streamFetchDescriptor = FetchDescriptor<StreamData>(predicate: #Predicate{ stream in
             stream.uuid == streamUuid
         })
-        let streams = try? userProfile.context.fetch(streamFetchDescriptor)
+        let streams = try? modelContainer.mainContext.fetch(streamFetchDescriptor)
         let stream = streams?.first
         let userUuid = bindingResponseData.userUuid
         let userFetchDescriptor = FetchDescriptor<UserData>(predicate: #Predicate{ user in
             user.uuid == userUuid
         })
-        let users = try? userProfile.context.fetch(userFetchDescriptor)
+        let users = try? modelContainer.mainContext.fetch(userFetchDescriptor)
         let user = users?.first
         if let stream, let user {
             let streamBindingData = StreamBindingData(uuid: bindingResponseData.uuid, role: bindingResponseData.role, stream: stream, user: user)
 
-            userProfile.context.insert(streamBindingData)
+            modelContainer.mainContext.insert(streamBindingData)
 
 
-            try? userProfile.context.save()
+            try? modelContainer.mainContext.save()
         }
     }
 
@@ -737,7 +783,7 @@ final class EventHandler {
             let messagesDescriptor = FetchDescriptor<MessageData>(predicate: #Predicate { message in
                 message.stream?.uuid == streamUuid && message.topic?.uuid == topicUuid
             })
-            let messages = try userProfile.context.fetch(messagesDescriptor)
+            let messages = try modelContainer.mainContext.fetch(messagesDescriptor)
             let savedMessageDates = Dictionary(messages.map { ($0.uuid, $0.updatedAt) }, uniquingKeysWith: max)
             let changedMessages = page.filter { savedMessageDates[$0.uuid] != $0.updatedAt }
             if !changedMessages.isEmpty {
@@ -747,7 +793,7 @@ final class EventHandler {
             let referenceDescriptor = FetchDescriptor<ReferenceMessageData>(predicate: #Predicate { message in
                 message.stream?.uuid == streamUuid && message.topic?.uuid == topicUuid
             })
-            let references = try userProfile.context.fetch(referenceDescriptor)
+            let references = try modelContainer.mainContext.fetch(referenceDescriptor)
             let knownMessageIds = Set(savedMessageDates.keys).union(page.map(\.uuid)).union(references.map(\.uuid))
             loadMissingReferences(from: page, excluding: knownMessageIds, streamUuid: streamUuid, topicUuid: topicUuid)
         } catch {
@@ -763,28 +809,28 @@ final class EventHandler {
     ) {
         let missingIds = Set(referenceMessageIds(for: messages, streamUuid: streamUuid)).subtracting(knownMessageIds)
         guard !missingIds.isEmpty else { return }
-        let serverUuid = userProfile.selectedServerUuid
-        let projectUuid = userProfile.selectedServer?.projectUuid
+        let serverUuid = serverConfig.uuid
+        let projectUuid = serverConfig.projectUuid
 
-        apiClient.createPublisher(for: MessagesByIdsRequest(messageIds: missingIds.sorted()))
+        apiClient.createPublisher(for: MessagesByIdsRequest(messageIds: missingIds.sorted()), serverUuid: serverConfig.uuid)
             .receive(on: DispatchQueue.main)
             .sink { _ in } receiveValue: { [weak self] response in
                 guard let self,
-                      userProfile.selectedServerUuid == serverUuid,
-                      userProfile.selectedServer?.projectUuid == projectUuid else { return }
+                      serverConfig.uuid == serverUuid,
+                      serverConfig.projectUuid == projectUuid else { return }
 
                 // Keep quotes in the same conversation cache as the visible page.
                 let fetchedReferences = response.filter { missingIds.contains($0.uuid) }
                 do {
                     let streamDescriptor = FetchDescriptor<StreamData>(predicate: #Predicate { $0.uuid == streamUuid })
                     let topicDescriptor = FetchDescriptor<TopicData>(predicate: #Predicate { $0.uuid == topicUuid })
-                    guard let stream = try userProfile.context.fetch(streamDescriptor).first,
-                          let topic = try userProfile.context.fetch(topicDescriptor).first else { return }
-                    let users = try userProfile.context.fetch(FetchDescriptor<UserData>())
+                    guard let stream = try modelContainer.mainContext.fetch(streamDescriptor).first,
+                          let topic = try modelContainer.mainContext.fetch(topicDescriptor).first else { return }
+                    let users = try modelContainer.mainContext.fetch(FetchDescriptor<UserData>())
                     let usersById = Dictionary(users.map { ($0.uuid, $0) }, uniquingKeysWith: { first, _ in first })
                     for reference in fetchedReferences {
                         if let author = usersById[reference.authorUuid] {
-                            userProfile.context.insert(ReferenceMessageData(with: reference, stream: stream, topic: topic, author: author))
+                            modelContainer.mainContext.insert(ReferenceMessageData(with: reference, stream: stream, topic: topic, author: author))
                         }
                     }
                     loadMissingReferences(from: fetchedReferences, excluding: knownMessageIds.union(missingIds),
@@ -802,13 +848,13 @@ final class EventHandler {
         let streamFetchDescriptor = FetchDescriptor<StreamData>(predicate: #Predicate{ stream in
             stream.uuid == streamUuid
         })
-        let streams = try? userProfile.context.fetch(streamFetchDescriptor)
+        let streams = try? modelContainer.mainContext.fetch(streamFetchDescriptor)
         let stream = streams?.first
         let topicUuid = topicUuid
         let topicFetchDescriptor = FetchDescriptor<TopicData>(predicate: #Predicate{ topic in
             topic.uuid == topicUuid
         })
-        let topic = try? userProfile.context.fetch(topicFetchDescriptor).first
+        let topic = try? modelContainer.mainContext.fetch(topicFetchDescriptor).first
         if let stream, let topic {
             for messageResponseData in messageResponseDataArray {
                 addMessage(messageResponseData, streamData: stream, topicData: topic)
@@ -856,13 +902,13 @@ final class EventHandler {
             let userFetchDescriptor = FetchDescriptor<UserData>(predicate: #Predicate{ user in
                 user.uuid == userUuid
             })
-            let users = try userProfile.context.fetch(userFetchDescriptor)
+            let users = try modelContainer.mainContext.fetch(userFetchDescriptor)
             let author = users.first
             let messageUuid = messageResponseData.uuid
             let messageFetchDescriptor = FetchDescriptor<MessageData>(predicate: #Predicate{ message in
                 message.uuid == messageUuid
             })
-            let messages = try userProfile.context.fetch(messageFetchDescriptor)
+            let messages = try modelContainer.mainContext.fetch(messageFetchDescriptor)
             let message = messages.first
             if let message {
                 let payload: MessagePayload
@@ -888,7 +934,7 @@ final class EventHandler {
             } else {
                 if let author {
                     let newMessage = MessageData(with: messageResponseData, stream: streamData, topic: topicData, author: author)
-                    userProfile.context.insert(newMessage)
+                    modelContainer.mainContext.insert(newMessage)
                 }
             }
         } catch {
@@ -903,13 +949,13 @@ final class EventHandler {
         let streamFetchDescriptor = FetchDescriptor<StreamData>(predicate: #Predicate{ stream in
             stream.uuid == streamUuid
         })
-        let streams = try? userProfile.context.fetch(streamFetchDescriptor)
+        let streams = try? modelContainer.mainContext.fetch(streamFetchDescriptor)
         let stream = streams?.first
         let topicUuid = messageResponseData.topicUuid
         let topicFetchDescriptor = FetchDescriptor<TopicData>(predicate: #Predicate{ topic in
             topic.uuid == topicUuid
         })
-        let topic = try? userProfile.context.fetch(topicFetchDescriptor).first
+        let topic = try? modelContainer.mainContext.fetch(topicFetchDescriptor).first
         if let stream, let topic {
             addMessage(messageResponseData, streamData: stream, topicData: topic)
         }
@@ -925,24 +971,27 @@ final class EventHandler {
     }
 
     func start() {
-        apiClient.createPublisher(for: EpochRequest())
+        apiClient.createPublisher(for: EpochRequest(), serverUuid: serverConfig.uuid)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] completion in
                 if case let .failure(error) = completion {
                     // Error
                 }
             } receiveValue: { [weak self] response in
+                self?.latestEpochVersion = response.epochVersion
+                self?.latestEpochGeneration = response.epochGeneration
                 self?.startWebsocket(epochVersion: response.epochVersion, epochGeneration: response.epochGeneration)
             }
             .store(in: &cancellables)
     }
 
     func startWebsocket(epochVersion: Int, epochGeneration: String) {
-        apiClient.createWebSocketTask(epochVersion: String(epochVersion), epochGeneration: epochGeneration)
+        websocketTask = apiClient.createWebSocketTask(epochVersion: String(epochVersion), epochGeneration: epochGeneration, serverUuid: serverConfig.uuid)
+        websocketTask?.resume()
         listenTask = Task { [weak self] in
             guard let self else { return }
             do {
-                for try await message in self.apiClient.messages() {
+                for try await message in self.messages() {
                     switch message {
                     case .string(let text):
                         parse(eventData: Data(text.utf8))
@@ -955,6 +1004,64 @@ final class EventHandler {
             } catch {
                 print("Receive failed: \(error)")
             }
+        }
+        heartbitTimer?.invalidate()
+        heartbitTimer = Timer.scheduledTimer(withTimeInterval: 30.0, repeats: true, block: { [weak self] _ in
+            self?.checkWebsocketStatus()
+        })
+    }
+
+    private func messages() -> AsyncThrowingStream<URLSessionWebSocketTask.Message, Error> {
+        AsyncThrowingStream { continuation in
+            guard let websocketTask else {
+                continuation.finish()
+                return
+            }
+            @Sendable func receiveNext() {
+                websocketTask.receive { result in
+                    switch result {
+                    case .success(let message):
+                        continuation.yield(message)
+                        receiveNext()
+                    case .failure(let error):
+                        continuation.finish(throwing: error)
+                    }
+                }
+            }
+            receiveNext()
+        }
+    }
+
+    private func checkWebsocketStatus() {
+        guard let websocketTask else {
+            start()
+            return
+        }
+
+        switch websocketTask.state {
+        case .running:
+            apiClient.createPublisher(for: EpochRequest(), serverUuid: serverConfig.uuid)
+                .receive(on: DispatchQueue.main)
+                .sink { [weak self] completion in
+                    if case let .failure(error) = completion {
+                        // Error
+                    }
+                } receiveValue: { [weak self] response in
+                    guard let self else { return }
+
+                    if self.latestEpochVersion != response.epochVersion || self.latestEpochGeneration != response.epochGeneration {
+                        self.latestEpochVersion = response.epochVersion
+                        self.latestEpochGeneration = response.epochGeneration
+                        websocketTask.cancel()
+                        self.startWebsocket(epochVersion: response.epochVersion, epochGeneration: response.epochGeneration)
+                    }
+                }
+                .store(in: &cancellables)
+        case .suspended, .canceling, .completed:
+            websocketTask.cancel()
+            start()
+        @unknown default:
+            start()
         }
     }
 
@@ -1156,10 +1263,14 @@ enum ReceivedEventObjectType: String, Decodable {
 struct ReceivedEvent: Decodable {
     let objectType: ReceivedEventObjectType
     let action: ReceivedEventAction
+    let epochVersion: Int
+    let epochGeneration: String
 
     enum CodingKeys: String, CodingKey {
         case objectType = "object_type"
         case action
+        case epochVersion = "epoch_version"
+        case epochGeneration = "epoch_generation"
     }
 }
 

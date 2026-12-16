@@ -52,9 +52,6 @@ struct HomeView: View {
                     HomeDraftsAssembly().assemble(with: viewModel.userProfile, eventHandler: viewModel.eventHandler)
                 }
             }
-            .onAppear {
-                viewModel.onAppear()
-            }
         }
     }
 }

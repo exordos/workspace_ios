@@ -18,17 +18,6 @@ struct WorkspaceApp: App {
     var sharedModelContainer: ModelContainer = {
         let schema = Schema([
             ServerConfig.self,
-            EncryptedChatKey.self,
-            MessageData.self,
-            StreamData.self,
-            TopicData.self,
-            UserData.self,
-            DraftData.self,
-            FolderData.self,
-            FolderItemData.self,
-            ReferenceMessageData.self,
-            MessageReactionData.self,
-            StreamBindingData.self,
         ])
         let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
 
@@ -51,7 +40,6 @@ struct WorkspaceApp: App {
                     viewModel.userProfile = userProfile
                 }
         }
-        .modelContainer(sharedModelContainer)
     }
 
     init() {
@@ -67,7 +55,13 @@ struct WorkspaceApp: App {
             } else if userProfile.selectedServer?.projectUuid == nil {
                 LogInAssembly().assemble(with: userProfile)
             } else {
-                MainTabBarAssembly().assemble(with: viewModel.mainTabBarViewModel)
+                if let eventHandlerStorage = viewModel.eventHandlerStorage {
+                    MainTabBarAssembly().assemble(with: viewModel.getMainTabBarViewModel(with: eventHandlerStorage))
+                } else if let eventHandlerStorage = EventHandlerStorage(serverConfigs: userProfile.serverConfigs, userProfile: userProfile, apiClient: WorkspaceAPIClient.current) {
+                    MainTabBarAssembly().assemble(with: viewModel.getMainTabBarViewModel(with: eventHandlerStorage))
+                } else {
+                    LogInAssembly().assemble(with: userProfile)
+                }
             }
         }
         .background(Color.background)
@@ -78,12 +72,21 @@ class WorkspaceAppViewModel {
 
     let apiClient: APIClient
     var userProfile: UserProfile
+    var eventHandlerStorage: EventHandlerStorage?
 
-    lazy var mainTabBarViewModel: MainTabBarViewModel = {
-        let model = MainTabBar()
-        let profile = userProfile
-        return MainTabBarViewModel(apiClient: apiClient, model: model, userProfile: userProfile)
-    }()
+    private var mainTabBarViewModel: MainTabBarViewModel?
+
+    func getMainTabBarViewModel(with eventHandlerStorage: EventHandlerStorage) -> MainTabBarViewModel {
+        self.eventHandlerStorage = eventHandlerStorage
+        if let mainTabBarViewModel {
+            return mainTabBarViewModel
+        } else {
+            let model = MainTabBar()
+            let mainTabBarViewModel = MainTabBarViewModel(apiClient: apiClient, model: model, userProfile: userProfile, eventHandlerStorage: eventHandlerStorage)
+            self.mainTabBarViewModel = mainTabBarViewModel
+            return mainTabBarViewModel
+        }
+    }
 
     init(with apiClient: APIClient, userProfile: UserProfile) {
         self.apiClient = apiClient

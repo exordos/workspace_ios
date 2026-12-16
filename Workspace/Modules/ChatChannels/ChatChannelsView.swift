@@ -22,6 +22,11 @@ enum ChatNavigationDestination: Hashable {
 
 struct ChatChannelsView: View {
 
+    struct ReportedEntity {
+        let entity: ReportRequest.Entity
+        let uuid: String
+    }
+
     @ObservedObject var viewModel: ChatChannelsViewModel
 
     @State var shouldShowAddUserScene = false
@@ -29,6 +34,9 @@ struct ChatChannelsView: View {
     @Query var streams: [StreamData]
 
     @Query var folders: [FolderData]
+
+    @State var entityToReport: ReportedEntity?
+
 
     var body: some View {
         NavigationStack(path: $viewModel.path) {
@@ -77,7 +85,9 @@ struct ChatChannelsView: View {
                                             } label: {
                                                 Text("Добавить в папку")
                                             }
-
+                                            Button("Пожаловаться", systemImage: "", role: .destructive) {
+                                                entityToReport = .init(entity: .stream, uuid: stream.uuid)
+                                            }
                                         }
                                     )
                             }
@@ -108,7 +118,9 @@ struct ChatChannelsView: View {
                                                 } label: {
                                                     Text("Пометить прочитанным")
                                                 }
-
+                                                Button("Пожаловаться", systemImage: "", role: .destructive) {
+                                                    entityToReport = .init(entity: .topic, uuid: topic.uuid)
+                                                }
                                             }
                                         )
                                 }
@@ -184,8 +196,29 @@ struct ChatChannelsView: View {
         .onAppear {
             viewModel.onAppear()
         }
+        .confirmationDialog("Выберите причину", item: $entityToReport, actions: { entityToReport in
+            Button(ReportRequest.Reason.spam.description) {
+                viewModel.onReportTap(entityToReport.entity, entityUuid: entityToReport.uuid, reason: .spam)
+            }
+            Button(ReportRequest.Reason.fraud.description) {
+                viewModel.onReportTap(entityToReport.entity, entityUuid: entityToReport.uuid, reason: .fraud)
+            }
+            Button(ReportRequest.Reason.harassment.description) {
+                viewModel.onReportTap(entityToReport.entity, entityUuid: entityToReport.uuid, reason: .harassment)
+            }
+            Button(ReportRequest.Reason.inappropriateContent.description) {
+                viewModel.onReportTap(entityToReport.entity, entityUuid: entityToReport.uuid, reason: .inappropriateContent)
+            }
+            Button(ReportRequest.Reason.other.description) {
+                viewModel.onReportTap(entityToReport.entity, entityUuid: entityToReport.uuid, reason: .other)
+            }
+            Button("Отмена", role: .cancel) {}
+        }, message: { _ in
+            Text("Выберите причину")
+        })
         .showLoader(viewModel.loadingState == .loading, isFull: streams.isEmpty)
         .screenError(errorViewModel: $viewModel.errorViewModel, isFull: streams.isEmpty)
+        .alertError(errorText: $viewModel.reportActionResult)
     }
 }
 

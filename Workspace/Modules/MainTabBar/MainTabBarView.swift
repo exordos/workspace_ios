@@ -6,6 +6,7 @@
 
 import SwiftUI
 import Combine
+import SwiftData
 
 struct MainTabBarView: View {
 
@@ -36,5 +37,9 @@ struct MainTabBarView: View {
                 }
                 .tag(3)
         }
+        .onAppear {
+            viewModel.onAppear()
+        }
+        .modelContainer(viewModel.eventHandlerStorage.currentEventHandler.modelContainer)
     }
 }

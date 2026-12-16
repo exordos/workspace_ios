@@ -39,6 +39,11 @@ class UserProfile {
         return serverConfigs.first { $0.uuid == selectedServerUuid }
     }
 
+    func setProjectUuidForSelectedServer(_ projectUuid: String) {
+        selectedServer?.projectUuid = projectUuid
+        try? context.save()
+    }
+
     var selectedServerUuid: String? {
         didSet {
             UserDefaults.standard.set(selectedServerUuid, forKey: UserProfileUserDefaultsKey.selectedServerConfigKey.rawValue)
@@ -105,7 +110,7 @@ class UserProfile {
         try KeychainService.setStringValueToKeychain(value: accessToken, key: KeychainServiceKeychainKey.accessTokenKey.rawValue + serverUuid)
     }
 
-    func setRefreshToken(_ accessToken: String?, for serverUuid: String?) throws {
+    func setRefreshToken(_ refreshToken: String?, for serverUuid: String?) throws {
         guard let serverUuid else { return }
         try KeychainService.setStringValueToKeychain(value: refreshToken, key: KeychainServiceKeychainKey.refreshTokenKey.rawValue + serverUuid)
     }
@@ -130,11 +135,12 @@ class UserProfile {
     func addServerConfig(_ serverConfig: ServerConfig) {
         context.insert(serverConfig)
         serverConfigs.append(serverConfig)
-        selectServer(with: serverConfig.uuid)
     }
 
     func selectServer(with serverUuid: String) {
         selectedServerUuid = serverUuid
+        accessToken = accessToken(for: serverUuid)
+        refreshToken = refreshToken(for: serverUuid)
     }
 
     func removeCurrentConfig() {
@@ -153,17 +159,17 @@ class UserProfile {
             self?.accessToken = nil
             self?.refreshToken = nil
             self?.selectedServer?.projectUuid = nil
-            try? self?.context.delete(model: EncryptedChatKey.self)
-            try? self?.context.delete(model: MessageData.self)
-            try? self?.context.delete(model: StreamData.self)
-            try? self?.context.delete(model: TopicData.self)
-            try? self?.context.delete(model: UserData.self)
-            try? self?.context.delete(model: DraftData.self)
-            try? self?.context.delete(model: FolderData.self)
-            try? self?.context.delete(model: FolderItemData.self)
-            try? self?.context.delete(model: ReferenceMessageData.self)
-            try? self?.context.delete(model: MessageReactionData.self)
-            try? self?.context.delete(model: StreamBindingData.self)
+        }
+    }
+
+    func removeTokenPair(for serverUuid: String) {
+        DispatchQueue.main.async { [weak self] in
+            try? self?.setAccessToken(nil, for: serverUuid)
+            try? self?.setRefreshToken(nil, for: serverUuid)
+            if let server = self?.serverConfigs.first(where: { $0.uuid == serverUuid }) {
+                server.projectUuid = nil
+            }
+            self?.selectedServer?.projectUuid = nil
         }
     }
 

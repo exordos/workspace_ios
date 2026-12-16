@@ -58,9 +58,11 @@ struct UserLogInRequest: APIRequest {
 struct UserLogInResponseData: Decodable {
     let accessToken: String
     let refreshToken: String
+    let idToken: String
 
     enum CodingKeys: String, CodingKey {
         case accessToken = "access_token"
         case refreshToken = "refresh_token"
+        case idToken = "id_token"
     }
 }

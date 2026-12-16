@@ -39,9 +39,14 @@ class WorkspaceAPIClient: NSObject, APIClient {
     }
 
     func createPublisher<T: APIRequest>(for request: T) -> AnyPublisher<T.Response, Error> {
+        return createPublisher(for: request, serverUuid: nil)
+    }
+
+    func createPublisher<T: APIRequest>(for request: T, serverUuid: String?) -> AnyPublisher<T.Response, Error> {
         do {
-            let urlRequest = try prepare(request)
-            let urlRequestWithHeaders = urlRequest.applying(httpHeaders(for: request))
+            let requestServerUuid = serverUuid ?? userProfile?.selectedServerUuid ?? ""
+            let urlRequest = try prepare(request, serverUuid: requestServerUuid)
+            let urlRequestWithHeaders = urlRequest.applying(httpHeaders(for: request, serverUuid: requestServerUuid))
             let decoder = JSONDecoder()
             decoder.dateDecodingStrategy = request.dateDecodingStrategy
             return urlSession.dataTaskPublisher(for: urlRequestWithHeaders)
@@ -60,7 +65,7 @@ class WorkspaceAPIClient: NSObject, APIClient {
                 .tryCatch { [request, weak self] error -> AnyPublisher<Data, Error> in
                     guard let self = self else { return Fail(error: APIError.decoding).eraseToAnyPublisher() }
                     if let httpError = error as? HTTPError, httpError == HTTPError.sessionExpired, !(request is UserLogInRequest) {
-                        return self.refreshToken(for: urlRequestWithHeaders)
+                        return self.refreshToken(for: urlRequestWithHeaders, serverUuid: requestServerUuid)
                     } else {
                         throw error
                     }
@@ -81,12 +86,17 @@ class WorkspaceAPIClient: NSObject, APIClient {
         }
     }
 
-    func refreshToken(for request: URLRequest) -> AnyPublisher<Data, Error> {
+    func refreshToken(for request: URLRequest, serverUuid: String?) -> AnyPublisher<Data, Error> {
         do {
-            let refreshToken = userProfile?.refreshToken ?? ""
-            let refreshRequest = RefreshTokenRequest(with: refreshToken)
-            let urlRequest = try prepare(refreshRequest)
-            var urlRequestWithHeaders = urlRequest.applying(httpHeaders(for: refreshRequest))
+            let refreshToken: String?
+            if let serverUuid {
+                refreshToken = userProfile?.refreshToken(for: serverUuid)
+            } else {
+                refreshToken = userProfile?.refreshToken
+            }
+            let refreshRequest = RefreshTokenRequest(with: refreshToken  ?? "")
+            let urlRequest = try prepare(refreshRequest, serverUuid: serverUuid)
+            var urlRequestWithHeaders = urlRequest.applying(httpHeaders(for: refreshRequest, serverUuid: serverUuid))
             urlRequestWithHeaders.cachePolicy = .reloadIgnoringLocalAndRemoteCacheData
             return urlSession.dataTaskPublisher(for: urlRequestWithHeaders)
                 .tryMap { [weak self] result -> RefreshTokenResponseData in
@@ -100,8 +110,13 @@ class WorkspaceAPIClient: NSObject, APIClient {
                 }
                 .receive(on: DispatchQueue.main)
                 .handleEvents(receiveOutput: { [weak self] refreshResponse in
-                    self?.userProfile?.refreshToken = refreshResponse.refreshToken
-                    self?.userProfile?.accessToken = refreshResponse.accessToken
+                    if let serverUuid {
+                        try? self?.userProfile?.setAccessToken(refreshResponse.accessToken, for: serverUuid)
+                        try? self?.userProfile?.setRefreshToken(refreshResponse.refreshToken, for: serverUuid)
+                    } else {
+                        self?.userProfile?.refreshToken = refreshResponse.refreshToken
+                        self?.userProfile?.accessToken = refreshResponse.accessToken
+                    }
                 })
                 .map { refreshResponse -> URLRequest in
                     var updatedRequest = request
@@ -126,14 +141,22 @@ class WorkspaceAPIClient: NSObject, APIClient {
                         }
                         .handleEvents(receiveCompletion: { [weak self] completion in
                             if case .failure = completion {
-                                self?.userProfile?.removeCurrentTokenPair()
+                                if let serverUuid {
+                                    self?.userProfile?.removeTokenPair(for: serverUuid)
+                                } else {
+                                    self?.userProfile?.removeCurrentTokenPair()
+                                }
                             }
                         })
                         .eraseToAnyPublisher()
                 }
                 .eraseToAnyPublisher()
         } catch {
-            userProfile?.removeCurrentTokenPair()
+            if let serverUuid {
+                userProfile?.removeTokenPair(for: serverUuid)
+            } else {
+                userProfile?.removeCurrentTokenPair()
+            }
             return Fail(error: error).eraseToAnyPublisher()
         }
     }
@@ -143,9 +166,10 @@ class WorkspaceAPIClient: NSObject, APIClient {
         data: Data,
         filename: String,
         mimeType: String,
-        streamUuid: String? = nil
+        streamUuid: String? = nil,
+        serverUuid: String? = nil
     ) throws -> URLRequest {
-        guard let url = URL(string: try getURLString(from: request.resource, for: request)) else {
+        guard let url = URL(string: try getURLString(from: request.resource, for: request, serverUuid: serverUuid)) else {
             throw APIError.encoding
         }
         var urlRequest = URLRequest(url: url)
@@ -158,7 +182,7 @@ class WorkspaceAPIClient: NSObject, APIClient {
             boundary: boundary,
             streamUuid: streamUuid
         )
-        urlRequest = urlRequest.applying(httpHeaders(for: request))
+        urlRequest = urlRequest.applying(httpHeaders(for: request, serverUuid: serverUuid))
         urlRequest.setValue(
             "multipart/form-data; boundary=\(boundary)",
             forHTTPHeaderField: "Content-Type"
@@ -239,45 +263,22 @@ class WorkspaceAPIClient: NSObject, APIClient {
     }
 
     func addHeaders(to request: URLRequest) -> URLRequest {
-        return request.applying(authorizationHeaders)
+        return request.applying(authorizationHeaders(for: nil))
     }
 
-    private var task: URLSessionWebSocketTask?
-
-    func createWebSocketTask(epochVersion: String, epochGeneration: String) {
-        guard let baseUrl = userProfile?.selectedServer?.baseUrl, let accessToken else { return }
+    func createWebSocketTask(epochVersion: String, epochGeneration: String, serverUuid: String) -> URLSessionWebSocketTask? {
+        let server = userProfile?.serverConfigs.first { $0.uuid == serverUuid }
+        guard let baseUrl = server?.baseUrl, let accessToken = userProfile?.accessToken(for: serverUuid) else { return nil }
         let webSockerBaseUrl = baseUrl.replacingOccurrences(of: "https", with: "wss")
         let task = urlSession.webSocketTask(with: URL(string: "\(webSockerBaseUrl)/api/workspace/v1/events/ws?last_epoch_version=\(epochVersion)&epoch_generation=\(epochGeneration)")!, protocols: ["workspace.events.v1", "bearer.\(accessToken)"])
-        self.task = task
-        task.resume()
+        return task
     }
 
-    func messages() -> AsyncThrowingStream<URLSessionWebSocketTask.Message, Error> {
-        AsyncThrowingStream { continuation in
-            guard let task else {
-                continuation.finish()
-                return
-            }
-            @Sendable func receiveNext() {
-                task.receive { result in
-                    switch result {
-                    case .success(let message):
-                        continuation.yield(message)
-                        receiveNext()
-                    case .failure(let error):
-                        continuation.finish(throwing: error)
-                    }
-                }
-            }
-            receiveNext()
-        }
-    }
-
-    private func httpHeaders<T: APIRequest>(for request: T) -> [String: String] {
+    private func httpHeaders<T: APIRequest>(for request: T, serverUuid: String?) -> [String: String] {
         var headers: [String: String] = [:]
         headers["User-Agent"] = "Workspace/ios/\(Bundle.main.releaseVersionNumber)_\(Bundle.main.buildVersionNumber)"
         if request.requiresApiKey {
-            authorizationHeaders.forEach {
+            authorizationHeaders(for: serverUuid).forEach {
                 headers[$0.key] = $0.value
             }
         }
@@ -287,32 +288,38 @@ class WorkspaceAPIClient: NSObject, APIClient {
         return headers
     }
 
-    var authorizationHeaders: [String: String] {
+    func authorizationHeaders(for serverUuid: String?) -> [String: String] {
         var headers: [String: String] = [:]
+        let accessToken: String?
+        if let serverUuid {
+            accessToken = userProfile?.accessToken(for: serverUuid)
+        } else {
+            accessToken = userProfile?.accessToken ?? baseAccessToken
+        }
         if let accessToken {
             headers["Authorization"] = "Bearer \(accessToken)"
         }
         return headers
     }
 
-    private func prepare<T: APIRequest>(_ request: T) throws -> URLRequest {
+    private func prepare<T: APIRequest>(_ request: T, serverUuid: String?) throws -> URLRequest {
         switch request.method {
         case .get:
-            return try prepareGetRequest(request)
+            return try prepareGetRequest(request, serverUuid: serverUuid)
         case .post, .put, .delete:
-            return try preparePostRequest(request)
+            return try preparePostRequest(request, serverUuid: serverUuid)
         }
     }
 
-    private func prepareGetRequest<T: APIRequest>(_ request: T) throws -> URLRequest {
-        let url = try endpoint(for: request)
+    private func prepareGetRequest<T: APIRequest>(_ request: T, serverUuid: String?) throws -> URLRequest {
+        let url = try endpoint(for: request, serverUuid: serverUuid)
         var urlRequest = URLRequest(url: url)
         urlRequest.httpMethod = request.method.rawValue
         return urlRequest
     }
 
-    private func preparePostRequest<T: APIRequest>(_ request: T) throws -> URLRequest {
-        guard let url = URL(string: try getURLString(from: request.resource, for: request)) else { throw APIError.encoding }
+    private func preparePostRequest<T: APIRequest>(_ request: T, serverUuid: String?) throws -> URLRequest {
+        guard let url = URL(string: try getURLString(from: request.resource, for: request, serverUuid: serverUuid)) else { throw APIError.encoding }
         var urlRequest = URLRequest(url: url)
         urlRequest.httpMethod = request.method.rawValue
         urlRequest.setValue("application/json", forHTTPHeaderField: "Content-type")
@@ -345,12 +352,13 @@ class WorkspaceAPIClient: NSObject, APIClient {
 //        return urlRequest
 //    }
 
-    private func getURLString(from resource: ResourceType, for request: any APIRequest) throws -> String {
+    private func getURLString(from resource: ResourceType, for request: any APIRequest, serverUuid: String?) throws -> String {
         switch resource {
         case .absolute(let string):
             return string
         case .relative(let string):
-            guard let baseUrl = userProfile?.selectedServer?.baseUrl else { throw APIError.encoding }
+            let server = userProfile?.serverConfigs.first { $0.uuid == serverUuid } ?? userProfile?.selectedServer
+            guard let baseUrl = server?.baseUrl else { throw APIError.encoding }
             return "\(baseUrl)\(string)"
         }
     }
@@ -367,9 +375,9 @@ class WorkspaceAPIClient: NSObject, APIClient {
         return bodyComponents.query?.data(using: .utf8) ?? body
     }
 
-    private func endpoint<T: APIRequest>(for request: T) throws -> URL {
+    private func endpoint<T: APIRequest>(for request: T, serverUuid: String?) throws -> URL {
         let parameters = try URLQueryEncoder.encode(request)
-        let baseURL = try getURLString(from: request.resource, for: request)
+        let baseURL = try getURLString(from: request.resource, for: request, serverUuid: serverUuid)
         let delimiter = parameters.isEmpty ? "" : "?"
         guard let url = URL(string: "\(baseURL)\(delimiter)\(parameters)") else { throw (APIError.encoding) }
         return url

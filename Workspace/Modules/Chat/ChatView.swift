@@ -19,6 +19,8 @@ struct ChatView: View {
     @Query var messages: [MessageData]
     @Query var currentStreamArray: [StreamData]
 
+    @State var messageToReport: MessageData?
+
     init(viewModel: ChatViewModel, streamUuid: String, topicUuid: String) {
         self.viewModel = viewModel
 
@@ -85,6 +87,9 @@ struct ChatView: View {
                                                     Text("Редактировать")
                                                 }
                                             }
+                                            Button("Пожаловаться", systemImage: "", role: .destructive) {
+                                                messageToReport = message
+                                            }
                                         }
                                     )
                             }
@@ -114,6 +119,7 @@ struct ChatView: View {
                 .padding(12.0)
             }
         }
+        .alertError(errorText: $viewModel.reportActionResult)
         .toolbar(.hidden, for: .tabBar)
         .navigationTitle(currentStreamArray.first?.name ?? "Диалог")
         .toolbar {
@@ -130,6 +136,26 @@ struct ChatView: View {
                 Image("streamInfo")
             }
         }
+        .confirmationDialog("Выберите причину", item: $messageToReport, actions: { messageToReport in
+            Button(ReportRequest.Reason.spam.description) {
+                viewModel.onReportTap(messageUuid: messageToReport.uuid, reason: .spam)
+            }
+            Button(ReportRequest.Reason.fraud.description) {
+                viewModel.onReportTap(messageUuid: messageToReport.uuid, reason: .fraud)
+            }
+            Button(ReportRequest.Reason.harassment.description) {
+                viewModel.onReportTap(messageUuid: messageToReport.uuid, reason: .harassment)
+            }
+            Button(ReportRequest.Reason.inappropriateContent.description) {
+                viewModel.onReportTap(messageUuid: messageToReport.uuid, reason: .inappropriateContent)
+            }
+            Button(ReportRequest.Reason.other.description) {
+                viewModel.onReportTap(messageUuid: messageToReport.uuid, reason: .other)
+            }
+            Button("Отмена", role: .cancel) {}
+        }, message: { _ in
+            Text("Выберите причину")
+        })
         .fullScreenCover(item: $viewModel.jitsiNameItem) { item in
             JitsiMeetViewWrapper(room: item.jitsiName) {
 
