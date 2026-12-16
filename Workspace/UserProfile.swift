@@ -110,7 +110,7 @@ class UserProfile {
         try KeychainService.setStringValueToKeychain(value: accessToken, key: KeychainServiceKeychainKey.accessTokenKey.rawValue + serverUuid)
     }
 
-    func setRefreshToken(_ accessToken: String?, for serverUuid: String?) throws {
+    func setRefreshToken(_ refreshToken: String?, for serverUuid: String?) throws {
         guard let serverUuid else { return }
         try KeychainService.setStringValueToKeychain(value: refreshToken, key: KeychainServiceKeychainKey.refreshTokenKey.rawValue + serverUuid)
     }
