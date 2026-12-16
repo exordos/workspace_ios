@@ -7,7 +7,7 @@
 import SwiftData
 
 @Model
-class ServerConfig {
+class ServerConfig: Hashable {
     var uuid: String
     var baseUrl: String
     var imageUrl: String
@@ -15,6 +15,7 @@ class ServerConfig {
     var needsToRelogin: Bool
     var projectUuid: String?
     var apnsKeyUuid: String
+    var userUuid: String?
 
     var encryptedChatKeys: [EncryptedChatKey] = []
 

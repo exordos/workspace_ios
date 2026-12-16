@@ -62,7 +62,7 @@ final class ProjectsViewModel: ObservableObject {
                 guard let self else { return }
                 self.userProfile.refreshToken = response.refreshToken
                 self.userProfile.accessToken = response.accessToken
-                self.userProfile.selectedServer?.projectUuid = project.uuid
+                self.userProfile.setProjectUuidForSelectedServer(project.uuid)
                 self.selectProjectLoadingState = .loaded
             }
             .store(in: &cancellables)

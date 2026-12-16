@@ -6,5 +6,5 @@
 //
 
 struct Profile {
-
+    var newServerBaseUrl = ""
 }

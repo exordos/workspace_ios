@@ -28,10 +28,4 @@ final class HomeViewModel: ObservableObject {
         eventHandler.loadingStatePublisher
             .assign(to: &$loadingState)
     }
-
-    func onAppear() {
-        if eventHandler.loadingState == .initialized {
-            eventHandler.loadServerSettings()
-        }
-    }
 }

@@ -17,8 +17,8 @@ final class StickerViewModel: ObservableObject {
 
     private var cancellables: Set<AnyCancellable> = []
 
-    var authorizationHeaders: [String: String] {
-        return apiClient.authorizationHeaders
+    func authorizationHeaders() -> [String: String]  {
+        return apiClient.authorizationHeaders(for: nil)
     }
     
     init(apiClient: APIClient, model: Sticker, responseData: StickerResponseData?) {

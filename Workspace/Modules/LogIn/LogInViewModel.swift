@@ -12,6 +12,7 @@ protocol LogInViewModelProtocol {
 }
 
 class LogInViewModel: LogInViewModelProtocol, ObservableObject {
+
     private var apiClient: APIClient
     @Published var model: LogIn
     @Published var urlToShow: URL?
@@ -88,9 +89,29 @@ class LogInViewModel: LogInViewModelProtocol, ObservableObject {
             } receiveValue: { [weak self] response in
                 self?.userProfile.refreshToken = response.refreshToken
                 self?.userProfile.accessToken = response.accessToken
+                self?.userProfile.selectedServer?.userUuid = self?.getUserId(from: response.idToken)
                 self?.loadingState = .loaded
                 self?.path.append(LoginRoute.projects)
             }
             .store(in: &cancellables)
     }
+
+    private func getUserId(from idToken: String) -> String? {
+        let idTokenParts = idToken.split(separator: ".", omittingEmptySubsequences: true)
+
+        guard idTokenParts.count > 1 else { return nil }
+
+        var mainPart = String(idTokenParts[1])
+        if mainPart.count % 4 == 3 {
+            mainPart = mainPart + "="
+        }
+        let mainPartData = Data(base64Encoded: mainPart)
+        let idTokenPayload = try? JSONDecoder().decode(IdTokenPayload.self, from: mainPartData ?? Data())
+
+        return idTokenPayload?.sub
+    }
+}
+
+struct IdTokenPayload: Decodable {
+    let sub: String
 }

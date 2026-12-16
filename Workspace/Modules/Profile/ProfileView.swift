@@ -22,22 +22,33 @@ struct ProfileView: View {
 
     @ObservedObject var viewModel: ProfileViewModel
 
+    @State var shouldShowAddOrganizationView = false
+
     var body: some View {
         NavigationStack(path: $viewModel.path) {
-            VStack(alignment: .leading) {
-                personalInformationView
-                if viewModel.eventHandler.ownUser != nil {
-                    descriptionView
+            ZStack {
+                VStack(alignment: .leading) {
+                    personalInformationView
+                    organizationsView
+                    if viewModel.eventHandler.ownUser != nil {
+                        descriptionView
+                    }
+                    settingsView
+                    Button {
+                        viewModel.logout()
+                    } label: {
+                        Text("Выйти")
+                    }
+                    .padding(.horizontal, 12.0)
+                    .accentColor(Color.indicatorRed)
+                    Spacer()
                 }
-                settingsView
-                Button {
-                    viewModel.logout()
-                } label: {
-                    Text("Выйти")
+                if shouldShowAddOrganizationView {
+                    ZStack {
+                        ChooseServerContentView(viewModel: viewModel.baseUrlFieldViewModel, text: $viewModel.model.newServerBaseUrl, onAddTap: viewModel.checkServerSettings, onSetDefaultTap: viewModel.setDefaultServerUrl)
+                            .padding(12.0)
+                    }
                 }
-                .padding(.horizontal, 12.0)
-                .accentColor(Color.indicatorRed)
-                Spacer()
             }
             .navigationTitle("Мой профиль")
             .navigationBarTitleDisplayMode(.inline)
@@ -117,5 +128,42 @@ struct ProfileView: View {
             }
         }
         .padding(.horizontal, 12.0)
+    }
+
+    var organizationsView: some View {
+        VStack {
+            ForEach(viewModel.userProfile.serverConfigs, id: \.self) { serverConfig in
+                HStack {
+                    AsyncImage(url: URL(string: serverConfig.imageUrl)) { image in
+                        image
+                            .resizable()
+                            .frame(width: 30, height: 30)
+                    } placeholder: {
+                        Image("serverIcon")
+                            .resizable()
+                            .frame(width: 30, height: 30)
+                    }
+                    Text(serverConfig.name)
+                        .foregroundStyle(Color.textHeaders)
+                        .font(.system(size: 14.0))
+                    Spacer()
+                    if serverConfig.uuid == viewModel.userProfile.selectedServerUuid {
+                        Image("check")
+                            .foregroundStyle(Color.primary)
+                    }
+                }
+                .onTapGesture {
+                    viewModel.onServerSwitch(serverConfig)
+                }
+            }
+            Button {
+                shouldShowAddOrganizationView = true
+            } label: {
+                Text("+ Добавить организацию")
+                    .font(.system(size: 14.0))
+                    .accentColor(Color.primary)
+            }
+        }
+        .padding(12.0)
     }
 }
