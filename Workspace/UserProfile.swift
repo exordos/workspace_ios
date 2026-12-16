@@ -135,11 +135,12 @@ class UserProfile {
     func addServerConfig(_ serverConfig: ServerConfig) {
         context.insert(serverConfig)
         serverConfigs.append(serverConfig)
-        selectServer(with: serverConfig.uuid)
     }
 
     func selectServer(with serverUuid: String) {
         selectedServerUuid = serverUuid
+        accessToken = accessToken(for: serverUuid)
+        refreshToken = refreshToken(for: serverUuid)
     }
 
     func removeCurrentConfig() {

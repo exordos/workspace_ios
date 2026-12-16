@@ -74,6 +74,7 @@
 		BEA9DD0730C56E3900AEC710 /* Exceptions for "Workspace" folder in "DecryptNotificationService" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				Extensions.swift,
 				KeychainItem.swift,
 				KeychainService.swift,
 				Localizable.xcstrings,

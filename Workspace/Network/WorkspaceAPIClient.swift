@@ -87,8 +87,13 @@ class WorkspaceAPIClient: NSObject, APIClient {
 
     func refreshToken(for request: URLRequest, serverUuid: String?) -> AnyPublisher<Data, Error> {
         do {
-            let refreshToken = userProfile?.refreshToken ?? ""
-            let refreshRequest = RefreshTokenRequest(with: refreshToken)
+            let refreshToken: String?
+            if let serverUuid {
+                refreshToken = userProfile?.refreshToken(for: serverUuid)
+            } else {
+                refreshToken = userProfile?.refreshToken
+            }
+            let refreshRequest = RefreshTokenRequest(with: refreshToken  ?? "")
             let urlRequest = try prepare(refreshRequest, serverUuid: serverUuid)
             var urlRequestWithHeaders = urlRequest.applying(httpHeaders(for: refreshRequest, serverUuid: serverUuid))
             urlRequestWithHeaders.cachePolicy = .reloadIgnoringLocalAndRemoteCacheData
@@ -104,8 +109,13 @@ class WorkspaceAPIClient: NSObject, APIClient {
                 }
                 .receive(on: DispatchQueue.main)
                 .handleEvents(receiveOutput: { [weak self] refreshResponse in
-                    self?.userProfile?.refreshToken = refreshResponse.refreshToken
-                    self?.userProfile?.accessToken = refreshResponse.accessToken
+                    if let serverUuid {
+                        try? self?.userProfile?.setAccessToken(refreshResponse.accessToken, for: serverUuid)
+                        try? self?.userProfile?.setRefreshToken(refreshResponse.refreshToken, for: serverUuid)
+                    } else {
+                        self?.userProfile?.refreshToken = refreshResponse.refreshToken
+                        self?.userProfile?.accessToken = refreshResponse.accessToken
+                    }
                 })
                 .map { refreshResponse -> URLRequest in
                     var updatedRequest = request
@@ -130,14 +140,22 @@ class WorkspaceAPIClient: NSObject, APIClient {
                         }
                         .handleEvents(receiveCompletion: { [weak self] completion in
                             if case .failure = completion {
-                                self?.userProfile?.removeCurrentTokenPair()
+                                if let serverUuid {
+                                    self?.userProfile?.removeTokenPair(for: serverUuid)
+                                } else {
+                                    self?.userProfile?.removeCurrentTokenPair()
+                                }
                             }
                         })
                         .eraseToAnyPublisher()
                 }
                 .eraseToAnyPublisher()
         } catch {
-            userProfile?.removeCurrentTokenPair()
+            if let serverUuid {
+                userProfile?.removeTokenPair(for: serverUuid)
+            } else {
+                userProfile?.removeCurrentTokenPair()
+            }
             return Fail(error: error).eraseToAnyPublisher()
         }
     }

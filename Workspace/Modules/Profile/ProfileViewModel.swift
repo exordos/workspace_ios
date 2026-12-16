@@ -54,6 +54,7 @@ final class ProfileViewModel: ObservableObject {
                 self.userProfile.createApnsKey(with: apnsKeyUuid)
                 let newServerConfig = ServerConfig(uuid: UUID().uuidString.lowercased(), baseUrl: model.newServerBaseUrl, imageUrl: response.realmUrl, name: response.realmName, apnsKeyUuid: apnsKeyUuid)
                 userProfile.addServerConfig(newServerConfig)
+                onServerSwitch(newServerConfig)
                 self.loadingState = .loaded
             }
             .store(in: &cancellables)

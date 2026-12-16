@@ -109,10 +109,10 @@ final class EventHandler {
     }
 
     @objc func sendPushNotificationTokenIfAble() {
-        guard let apnsKeyUuid = userProfile.selectedServer?.apnsKeyUuid, let publicKey = KeychainService.apnsPublicKey(with: apnsKeyUuid) else { return }
+        guard let publicKey = KeychainService.apnsPublicKey(with: serverConfig.apnsKeyUuid) else { return }
 
-        if userProfile.accessToken != nil, let pushToken = PushTokenRepository.shared.getToken() {
-            let encryption = SendApnsTokenRequest.Encryption(keyUuid: apnsKeyUuid, publicKey: publicKey.base64EncodedString()
+        if userProfile.accessToken(for: serverConfig.uuid) != nil, let pushToken = PushTokenRepository.shared.getToken() {
+            let encryption = SendApnsTokenRequest.Encryption(keyUuid: serverConfig.apnsKeyUuid, publicKey: publicKey.base64EncodedString()
                 .replacingOccurrences(of: "+", with: "-")
                 .replacingOccurrences(of: "/", with: "_"))
             apiClient.createPublisher(for: SendApnsTokenRequest(deviceUuid: userProfile.deviceId, token: pushToken, encryption: encryption), serverUuid: serverConfig.uuid)
@@ -130,7 +130,7 @@ final class EventHandler {
     func loadServerSettings() {
         initialLoadingErrorViewModel = nil
         loadingState = .loading
-        apiClient.createPublisher(for: ServerSettingsRequest(with: userProfile.selectedServer?.baseUrl ?? ""), serverUuid: serverConfig.uuid)
+        apiClient.createPublisher(for: ServerSettingsRequest(with: serverConfig.baseUrl ?? ""), serverUuid: serverConfig.uuid)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] completion in
                 if case let .failure(error) = completion {
@@ -242,8 +242,8 @@ final class EventHandler {
     }
 
     func setInitialData(_ initialData: InitialLoadingData) async throws {
-        let serverUuid = userProfile.selectedServerUuid
-        let projectUuid = userProfile.selectedServer?.projectUuid
+        let serverUuid = serverConfig.uuid
+        let projectUuid = serverConfig.projectUuid
         let clock = ContinuousClock()
         let timeSlice: Duration = .milliseconds(12)
         var deadline = clock.now + timeSlice
@@ -259,8 +259,8 @@ final class EventHandler {
             guard clock.now >= deadline else { return }
             // Suspend long enough for the main run loop to process touch and display events.
             try await Task.sleep(for: .milliseconds(2))
-            guard userProfile.selectedServerUuid == serverUuid,
-                  userProfile.selectedServer?.projectUuid == projectUuid else {
+            guard serverConfig.uuid == serverUuid,
+                  serverConfig.projectUuid == projectUuid else {
                 throw CancellationError()
             }
             deadline = clock.now + timeSlice
@@ -809,15 +809,15 @@ final class EventHandler {
     ) {
         let missingIds = Set(referenceMessageIds(for: messages, streamUuid: streamUuid)).subtracting(knownMessageIds)
         guard !missingIds.isEmpty else { return }
-        let serverUuid = userProfile.selectedServerUuid
-        let projectUuid = userProfile.selectedServer?.projectUuid
+        let serverUuid = serverConfig.uuid
+        let projectUuid = serverConfig.projectUuid
 
         apiClient.createPublisher(for: MessagesByIdsRequest(messageIds: missingIds.sorted()), serverUuid: serverConfig.uuid)
             .receive(on: DispatchQueue.main)
             .sink { _ in } receiveValue: { [weak self] response in
                 guard let self,
-                      userProfile.selectedServerUuid == serverUuid,
-                      userProfile.selectedServer?.projectUuid == projectUuid else { return }
+                      serverConfig.uuid == serverUuid,
+                      serverConfig.projectUuid == projectUuid else { return }
 
                 // Keep quotes in the same conversation cache as the visible page.
                 let fetchedReferences = response.filter { missingIds.contains($0.uuid) }
@@ -1050,6 +1050,8 @@ final class EventHandler {
                     guard let self else { return }
 
                     if self.latestEpochVersion != response.epochVersion || self.latestEpochGeneration != response.epochGeneration {
+                        self.latestEpochVersion = response.epochVersion
+                        self.latestEpochGeneration = response.epochGeneration
                         websocketTask.cancel()
                         self.startWebsocket(epochVersion: response.epochVersion, epochGeneration: response.epochGeneration)
                     }

@@ -42,6 +42,8 @@ final class MainTabBarViewModel: MainTabBarViewModelProtocol, ObservableObject {
             guard let self else { return }
             self.eventHandlerStorage.selectServer(serverConfig)
             self.profileViewModel.eventHandler = self.eventHandlerStorage.currentEventHandler
+            self.homeViewModel.eventHandler = self.eventHandlerStorage.currentEventHandler
+            self.chatChannelsViewModel.eventHandler = self.eventHandlerStorage.currentEventHandler
         }
     }()
 

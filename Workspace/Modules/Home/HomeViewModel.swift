@@ -13,7 +13,7 @@ final class HomeViewModel: ObservableObject {
     @Published private(set) var model: Home
     private let apiClient: APIClient
     let userProfile: UserProfile
-    private(set) var eventHandler: EventHandler
+    var eventHandler: EventHandler
     @Published var loadingState: LoadingState = .initialized
 
     init(apiClient: APIClient, model: Home, userProfile: UserProfile, eventHandler: EventHandler) {

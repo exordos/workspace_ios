@@ -17,7 +17,7 @@ final class ChatChannelsViewModel: ObservableObject {
     @Published var currentlySelectedFolder: FolderData?
     private(set) var apiClient: APIClient
     let userProfile: UserProfile
-    private(set) var eventHandler: EventHandler
+    var eventHandler: EventHandler
     @Published var selectedStream: StreamData?
     @Published var poolMessages: [MessageResponseData] = []
     @Published var streamTopics: [String: [TopicResponseData]] = [:]
@@ -72,7 +72,7 @@ final class ChatChannelsViewModel: ObservableObject {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] completion in
                 if case let .failure(error) = completion {
-                    // Error
+                    self?.reportActionResult = "Произошла ошибка. Пожалуйста, повторите позже"
                 }
             } receiveValue: { [weak self] response in
                 self?.reportActionResult = "Ваше обращение передано администратору"

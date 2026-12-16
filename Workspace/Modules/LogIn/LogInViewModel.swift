@@ -102,10 +102,7 @@ class LogInViewModel: LogInViewModelProtocol, ObservableObject {
         guard idTokenParts.count > 1 else { return nil }
 
         var mainPart = String(idTokenParts[1])
-        if mainPart.count % 4 == 3 {
-            mainPart = mainPart + "="
-        }
-        let mainPartData = Data(base64Encoded: mainPart)
+        let mainPartData = Data(pushBase64: mainPart)
         let idTokenPayload = try? JSONDecoder().decode(IdTokenPayload.self, from: mainPartData ?? Data())
 
         return idTokenPayload?.sub
